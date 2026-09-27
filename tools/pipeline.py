@@ -83,6 +83,11 @@ def preflight(game):
         raise RuntimeError("Windows x64 Python is required")
     if sys.version_info[:2] != (3, 12) or sys.flags.optimize:
         raise RuntimeError("Python 3.12 without -O/PYTHONOPTIMIZE is required")
+    # Framework tests create fixture and atomic-extraction paths below the stage.
+    longest = ROOT / "build/pipeline/00000000/w/build/gui" / ("fixture-" + "0" * 32) / (
+        "runtime/gui-" + "0" * 16) / ("sf_input_probe.exe." + "0" * 32 + ".tmp")
+    if len(str(longest)) >= 248:
+        raise RuntimeError("Workspace path is too long for Framework GUI tests; use a shorter checkout path")
     dependencies = {}
     for line in (ROOT / "requirements.txt").read_text(encoding="utf8").splitlines():
         name, expected = line.split("==")
@@ -165,7 +170,7 @@ def package(stage, run, metadata):
     manifest = dict(metadata, files={name: {"sha256": hashlib.sha256(data).hexdigest(),
                                           "bytes": len(data)} for name, data in payload.items()})
     payload["manifest.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf8")
-    target = run / ("SplitFictionDualKbm-" + run.name + ".zip")
+    target = run / ("SplitFictionDualKbm-" + metadata.get("build_id", run.name) + ".zip")
     with zipfile.ZipFile(target, "x", zipfile.ZIP_DEFLATED) as archive:
         for name, data in payload.items():
             archive.writestr(name, data)
@@ -207,9 +212,9 @@ def verify_previous(root):
     if source_manifest(root) != status["sources"]:
         raise RuntimeError("Current sources differ from last successful build; run all")
     for name, digest in status["sources"].items():
-        if name != "generated/retail_profile.hpp" and sha(local_path(run / "workspace", name)) != digest:
+        if name != "generated/retail_profile.hpp" and sha(local_path(run / "w", name)) != digest:
             raise RuntimeError("Build input changed: " + name)
-    result = verify(run / "workspace")
+    result = verify(run / "w")
     if not result["passed"]:
         raise RuntimeError("Build verification failed")
     for artifact in status["release_artifacts"]:
@@ -236,17 +241,17 @@ def main():
             print(json.dumps(environment, ensure_ascii=False, indent=2))
             return
         run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8]
-        run = ROOT / "build/pipeline" / run_id
+        run = ROOT / "build/pipeline" / run_id.rsplit("-", 1)[1]
         run.mkdir(parents=True)
         logs = run / "step-logs"
         logs.mkdir()
-        status = {"run": str(run), "status": "running", "environment": environment,
+        status = {"run": str(run), "build_id": run_id, "status": "running", "environment": environment,
                   "git": git_info(ROOT), "steps": [], "game_access": False}
         atomic_json(run / "status.json", status)
         try:
             sources = source_manifest(ROOT)
             status["sources"] = sources
-            stage = run / "workspace"
+            stage = run / "w"
             snapshot(ROOT, stage, sources)
             env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8",
                        PYTHONNOUSERSITE="1", SPLIT_FICTION_GAME_ROOT=str(game))

@@ -171,6 +171,11 @@ class PipelineTests(unittest.TestCase):
         with patch.object(p.subprocess, "run", return_value=Result()):
             self.assertEqual(p.git_info(self.root), {"commit": None, "dirty": None})
 
+    def test_long_workspace_rejected_before_build(self):
+        with patch.object(p, "ROOT", self.root / ("long" * 40)):
+            with self.assertRaisesRegex(RuntimeError, "path is too long"):
+                p.preflight(self.root)
+
     def test_source_archive_does_not_inherit_parent_git_identity(self):
         class Result:
             returncode, stdout = 0, str(self.root.parent)

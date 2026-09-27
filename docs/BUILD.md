@@ -8,6 +8,7 @@
 - Visual Studio C++ x64 Build Tools、Windows SDK；用 vswhere 查找安装。
 - .NET Framework x64 编译器：`%WINDIR%/Microsoft.NET/Framework64/v4.0.30319/csc.exe`。
 - 本机已适配版本的游戏 EXE，SHA-256 必须是 `b5abb4d50776e557264b9436e842179d913b38263c8643eb943d04e8d04617d1`。
+- 工作区路径应较短；构建前会估算 Framework GUI 测试的最长路径，超过预算时要求缩短检出路径。暂存目录使用短 ID 减少嵌套长度。
 
 在项目目录用 PowerShell 准备依赖：
 
@@ -47,7 +48,7 @@ $env:SF_BUILD_PYTHON = 'C:\path\to\python.exe'
 
 1. 检查依赖、工具链、精确游戏版本，并取得本工作区构建锁。
 2. 记录 Git 提交与工作区是否有修改，复制源码白名单并计算哈希。未提交修改可以构建，发布清单明确记录 dirty 和实际源码哈希。
-3. 在 `build/pipeline/<运行编号>/workspace` 中运行发布流程自身测试、C++ 构建及测试、原生指令回放、队列时序回放、控制器和 Python 向导测试、GUI 构建及独立目录测试。
+3. 在 `build/pipeline/<短ID>/w` 中运行发布流程自身测试、C++ 构建及测试、原生指令回放、队列时序回放、控制器和 Python 向导测试、GUI 构建及独立目录测试。
 4. `verify_build.py` 核对本次新生成的测试结果、源码和二进制哈希、GUI 内嵌资源。无需历史研究报告、旧项目或用户实测日志。
 5. 再次确认原工作区源码没有变化，创建并回读 ZIP 校验内容，然后发布。
 
@@ -58,7 +59,7 @@ $env:SF_BUILD_PYTHON = 'C:\path\to\python.exe'
 - `dist/SplitFictionDualKbm.exe`：通过检查后原子替换的日常入口。
 - `dist/SplitFictionDualKbm-<运行编号>.zip`：只含 EXE、便携使用说明、manifest.json，不携带设备绑定或日志。
 - `manifest.json`：记录构建编号、Git 提交/dirty、源码及 EXE 哈希、工具链、支持的游戏、原生包标识与测试计数。当前未把构建编号写入 GUI 界面或 gui_opened 事件。
-- `build/pipeline/<运行编号>/status.json`：该次构建状态及完成步骤。
+- `build/pipeline/<短ID>/status.json`：该次构建状态、完整运行编号及完成步骤。
 - `reports/pipeline_latest.json`：仅在完整成功后更新，指向最近成功运行。
 
 编译或测试失败不会覆盖现有发布 EXE。发布时先复制已验证的 ZIP，再原子替换 EXE；若 EXE 正在运行或文件被锁定，旧 EXE 保留，本次返回失败，可能留下已验证 ZIP。关闭占用程序后重新运行即可。程序不主动关闭用户 GUI 或游戏。

@@ -14,7 +14,7 @@ REPLAY_SUITES = {
     "key_replay.json": 23, "schedule_replay.json": 7, "weak_replay.json": 4,
     "host_profile_replay.json": 17, "type_restore_replay.json": 2,
     "menu_replay.json": 19, "controller_checks.json": 19, "wizard_checks.json": 73,
-    "pipeline_checks.json": 15,
+    "pipeline_checks.json": 16,
 }
 
 
