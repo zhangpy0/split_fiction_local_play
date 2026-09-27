@@ -1,0 +1,86 @@
+--- a/Split/Script/Core/Aiming/Capabilities/AimingMouseInputCapability2D.as
++++ b/Split/Script/Core/Aiming/Capabilities/AimingMouseInputCapability2D.as
+@@ -1,3 +1,9 @@
++namespace DualKBMPrototype
++{
++	// Host enables only during a validated local dual-mouse session.
++	const FConsoleVariable CVar_Independent2DAim("Haze.DualKBM.Independent2DAim", 0);
++}
++
+ class UAimingMouseInputCapability2D : UHazePlayerCapability
+ {
+ 	default TickGroup = EHazeTickGroup::Input;
+@@ -11,6 +17,7 @@
+ 
+ 	int ActiveSensitivitySetting = -1;
+ 	int ActiveCursorSetting = -1;
++	bool bActiveIndependentCursor = false;
+ 	FQuat AimRotation;
+ 
+ 	UFUNCTION(BlueprintOverride)
+@@ -33,7 +40,7 @@
+ 		if (!HasControl())
+ 			return false;
+ 
+-		if (OtherPlayerAimComp.bIsUsingMouseAiming)
++		if (OtherPlayerAimComp.bIsUsingMouseAiming && DualKBMPrototype::CVar_Independent2DAim.GetInt() == 0)
+ 			return false;
+ 
+ 		return true;
+@@ -42,6 +49,9 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	bool ShouldDeactivate() const
+ 	{
++		if (DualKBMPrototype::CVar_Independent2DAim.GetInt() == 0 && bActiveIndependentCursor && Player.IsZoe() && OtherPlayerAimComp.bIsUsingMouseAiming)
++			return true;
++
+ 		if (!AimComp.HasAiming2DConstraint())
+ 			return true;
+ 
+@@ -55,6 +65,7 @@
+ 	void OnActivated()
+ 	{
+ 		AimComp.bIsUsingMouseAiming = true;
++		bActiveIndependentCursor = DualKBMPrototype::CVar_Independent2DAim.GetInt() != 0;
+ 		CursorUV = FVector2D(0.5, 0.5);
+ 		ActiveSensitivitySetting = -1;
+ 		ActiveCursorSetting = -1;
+@@ -71,7 +82,8 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void TickActive(float DeltaTime)
+ 	{
+-		if (Aim2DSettings::CVar_UseSystemCursor.GetInt() != 0 || Aim2DSettings::CVar_UseSystemSensitivity.GetInt() != 0)
++		const bool bIndependentCursor = DualKBMPrototype::CVar_Independent2DAim.GetInt() != 0;
++		if (!bIndependentCursor && (Aim2DSettings::CVar_UseSystemCursor.GetInt() != 0 || Aim2DSettings::CVar_UseSystemSensitivity.GetInt() != 0))
+ 		{
+ 			UHazeViewPoint ViewPoint;
+ 
+@@ -88,6 +100,9 @@
+ 				SceneView::GetFullViewportResolution() : 
+ 				SceneView::GetPlayerViewResolution(Player));
+ 				
++			if (Resolution.X <= 0.0 || Resolution.Y <= 0.0)
++				return;
++
+ 			const FVector2D InputVector = GetAttributeVector2D(AttributeVectorNames::RightStickRaw);
+ 			const FVector2D InputUV = (InputVector / Resolution);
+ 
+@@ -97,12 +112,16 @@
+ 			CursorUV.Y = Math::Clamp(CursorUV.Y - InputUV.Y * PitchSensitivity * 30.0, 0.0, 1.0);
+ 		}
+ 
+-		if (ActiveCursorSetting != Aim2DSettings::CVar_UseSystemCursor.GetInt() || ActiveSensitivitySetting != Aim2DSettings::CVar_UseSystemSensitivity.GetInt())
++		if (ActiveCursorSetting != Aim2DSettings::CVar_UseSystemCursor.GetInt() || ActiveSensitivitySetting != Aim2DSettings::CVar_UseSystemSensitivity.GetInt() || bActiveIndependentCursor != bIndependentCursor)
+ 		{
++			bActiveIndependentCursor = bIndependentCursor;
+ 			ActiveCursorSetting = Aim2DSettings::CVar_UseSystemCursor.GetInt();
+ 			ActiveSensitivitySetting = Aim2DSettings::CVar_UseSystemSensitivity.GetInt();
+ 
+-			Widget::SetUseMouseCursor(
++			if (bIndependentCursor)
++				Widget::SetUseMouseCursor(this, false);
++			else
++				Widget::SetUseMouseCursor(
+ 				Instigator = this,
+ 				bTrackMouseCursor = (ActiveCursorSetting != 0 || ActiveSensitivitySetting != 0),
+ 				bVisibleMouseCursor = (ActiveCursorSetting != 0),

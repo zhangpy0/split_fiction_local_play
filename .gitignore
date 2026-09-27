@@ -1,0 +1,19 @@
+# Local environments and editor state
+.venv/
+__pycache__/
+*.py[cod]
+.vs/
+.idea/
+
+# Generated builds, releases and runtime state
+/build/
+/dist/
+/runtime/
+/logs/
+/config/
+/reports/
+/%SystemDrive%/
+
+# Local environment overrides
+.env
+.env.*
