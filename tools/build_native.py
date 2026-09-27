@@ -10,6 +10,7 @@ def invoke(args,env=None):
 def environment():
  locator=Path(os.environ.get('ProgramFiles(x86)',r'C:\Program Files (x86)'))/'Microsoft Visual Studio/Installer/vswhere.exe'
  install=invoke([locator,'-latest','-products','*','-requires','Microsoft.VisualStudio.Component.VC.Tools.x86.x64','-property','installationPath']).strip()
+ if not install:raise RuntimeError('MSVC x64 Build Tools not found by vswhere; check installation and standard Windows ProgramData environment')
  vc=Path(install)/'VC/Auxiliary/Build/vcvarsall.bat'
  if not vc.is_file() or any(c in str(vc) for c in '"%!?^&|<>\r\n'):raise RuntimeError('MSVC x64 Build Tools required')
  env=dict(os.environ);env['SF_VCVARS_SCRIPT']=str(vc)
@@ -27,6 +28,7 @@ def environment():
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def main():
  env=environment();build=ROOT/'build';build.mkdir(exist_ok=True)
+ (ROOT/'reports').mkdir(exist_ok=True)
  # Signature generation always checks complete EXE hash.
  print(invoke([sys.executable,ROOT/'tools/generate_adapter_profile.py']).strip())
  compiler=shutil.which('cl.exe',path=env['PATH'])
@@ -77,6 +79,10 @@ def main():
  schedule=compile('emit_schedule',['tests/emit_schedule.cpp'])
  (ROOT/'reports/cpp_schedule.json').write_text(invoke([schedule],env))
  report={'created_utc':datetime.now(timezone.utc).isoformat(),'scope':'offline C++ fixtures and DLL load in fixture process; no game process','compiler':env.get('VCTOOLSVERSION'),'core':core_result,'adapter':adapter_result,'dll':dll_result,'registry':registry_result,'gate':gate_result,'topology':topology_result,'host':host_result,'capture':capture_result,'exports':export_result,'integration':integration_result,'observe_detach':observe_result,'menu':menu_result,'menu_pump':menu_pump_result,'native_menu':native_menu_result,'identification':identify_result,
+ 'toolchain':{'msvc':env.get('VCTOOLSVERSION'),'windows_sdk':env.get('WINDOWSSDKVERSION'),
+              'compiler_sha256':digest(Path(compiler))},
+ 'build_scripts':{'tools/build_native.py':digest(Path(__file__)),
+                  'tools/generate_adapter_profile.py':digest(ROOT/'tools/generate_adapter_profile.py')},
  'artifacts':artifacts,'sources':{str(p.relative_to(ROOT)).replace('\\','/'):digest(p) for folder in ['src','tests','generated'] for p in sorted((ROOT/folder).rglob('*')) if p.is_file()}}
  (ROOT/'reports/native_build.json').write_text(json.dumps(report,indent=2)+'\n')
  print(json.dumps({k:report[k] for k in ['compiler','core','adapter','dll','registry','gate','topology','host','capture','exports','integration','observe_detach','menu','menu_pump','native_menu','identification','artifacts']},indent=2))

@@ -1,4 +1,4 @@
-"""Compile a standalone WinForms launcher, embedding the user-tested native artifacts.
+"""Compile a standalone WinForms launcher, embedding the verified native artifacts.
 No game process is accessed. The portable check does not launch or inject anything.
 """
 import hashlib
@@ -80,6 +80,7 @@ def main():
     source_manifest["tools/build_gui.py"] = sha(__file__)
     source_manifest["Start-Dual-KBM.cmd"] = sha(ROOT / "Start-Dual-KBM.cmd")
     result = {
+        "compiler": {"path": str(CSC), "sha256": sha(CSC)},
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "scope": "GUI offline tests and portable rendering; no live game access",
         "passed": test_result["passed"],

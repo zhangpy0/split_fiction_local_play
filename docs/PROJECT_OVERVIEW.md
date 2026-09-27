@@ -6,7 +6,7 @@
 
 后续更新：用户反馈 GUI“测试基本没问题”，已记录为基本使用正向人工反馈；Python 工具关键故障保护已同步，见 [同步记录](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/PYTHON_TOOLS_REVIEW.md)。
 
-本次整理新增了 20:27 GUI 日志分析，更新了文档入口与待完善清单。没有修改运行逻辑、重新编译原生模块、启动游戏或重新执行游戏操作。
+最初整理时仅分析了 20:27 GUI 日志与文档。后续已建立本地 Git 基线，并增加 Build.cmd 统一构建、验证和打包流程；工程化更新重新构建并离线测试，运行逻辑未修改，也未启动游戏。当前构建方法见 [BUILD.md](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/BUILD.md)。
 
 ## 一、已经完成的工作
 
@@ -266,7 +266,7 @@ tools 的职责分组：
 
 原生构建使用 MSVC C++17、x64、/W4 /WX、静态 CRT；GUI 使用系统 Framework csc，并开启警告视为错误。研究用 Python 3、Capstone 5.0.7、Unicorn 2.1.4；GUI 使用者不需要 Python。
 
-在项目已有 Python 环境后，Windows PowerShell 构建入口为：
+当前统一入口为 Build.cmd all，环境要求及 check／verify 用法见 BUILD.md。以下是仍保留的历史下层脚本调用方式；不包含统一流程的暂存隔离与完整打包校验：
 
 ~~~powershell
 .\.venv\Scripts\python.exe tools\build_native.py

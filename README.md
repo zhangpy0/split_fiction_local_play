@@ -14,6 +14,12 @@
 
 用户后续反馈 GUI“测试基本没问题”；[Python 工具故障保护同步](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/PYTHON_TOOLS_REVIEW.md) 已完成，向导与 CLI 共用持久化会话和恢复逻辑。
 
+## 构建与源码管理
+
+本目录已建立本地 Git 仓库。统一入口 [Build.cmd](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/Build.cmd) 支持 `check`（环境检查）、`all`（完整构建、测试、验证、打包）和 `verify`（校验最近成功产物，不重跑测试）。默认执行 `all`。
+
+完整步骤见 [BUILD.md](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/BUILD.md)。新流程在独立暂存目录运行，成功后更新日常 EXE 与带清单的便携 ZIP；历史日志、设备配置和旧研究报告保留在本机并排除在 Git 和发布包之外。
+
 ## 图形界面
 
 双击 [Start-Dual-KBM.cmd](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/Start-Dual-KBM.cmd) 或 [SplitFictionDualKbm.exe](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/dist/SplitFictionDualKbm.exe)。首次从旧向导切换时先重启游戏；依次识别设备、Steam 启动、连接、加入 P2、选角准备、关卡开始。普通游玩不限时。
