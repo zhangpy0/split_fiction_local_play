@@ -50,7 +50,7 @@ namespace SplitKbm {
             Setup(stop,"停止接管",120);Setup(end,"结束会话",120);Setup(openLog,"查看本次日志",140);
             play.Controls.AddRange(new Control[]{start,stop,end,openLog});layout.Controls.Add(play,0,4);
             hint.Dock=DockStyle.Fill;hint.ForeColor=Color.FromArgb(50,80,100);
-            hint.Text="本地游玩页加入 P2，选角页点击准备；进入可操作关卡后开始双键鼠。\n菜单仍使用普通键鼠。切后台、暂停或按 F8 停止后，点击“开始／继续”恢复。";
+            hint.Text="本地游玩页加入 P2，选角页点击准备；进入可操作关卡后开始双键鼠。\n死亡／过场及切回游戏前台会安全自动恢复；手动停止后可按 F9 继续。";
             layout.Controls.Add(hint,0,5);
             var options=new FlowLayoutPanel {Dock=DockStyle.Fill,WrapContents=false};
             timed.Text="计时测试";timed.AutoSize=true;timed.Margin=new Padding(0,4,10,0);
@@ -60,7 +60,7 @@ namespace SplitKbm {
             counts.AutoSize=true;counts.Padding=new Padding(0,4,0,0);layout.Controls.Add(options,0,6);
             log.Multiline=true;log.ReadOnly=true;log.ScrollBars=ScrollBars.Vertical;log.Dock=DockStyle.Fill;
             log.BackColor=Color.White;layout.Controls.Add(log,0,7);
-            layout.Controls.Add(new Label {Text="F8 / Esc：停止接管   ·   结束会话后需重启游戏才能重新连接   ·   日志自动保存",Dock=DockStyle.Fill,ForeColor=Color.DimGray,Padding=new Padding(0,7,0,0)},0,8);
+            layout.Controls.Add(new Label {Text="F8 / Esc：停止接管   ·   F9：在游戏内继续   ·   结束会话后需重启游戏   ·   日志自动保存",Dock=DockStyle.Fill,ForeColor=Color.DimGray,Padding=new Padding(0,7,0,0)},0,8);
             configure.Click+=async(s,e)=>await Run(async()=>{
                 using(var dialog=new DeviceForm(package,journal))dialog.ShowDialog(this);
                 LoadBindingLabel();await Task.FromResult(0);
@@ -87,7 +87,7 @@ namespace SplitKbm {
             FormClosed+=(s,e)=>{timer.Dispose();if(client!=null)client.Target.Dispose();};
             if(!preview)Shown+=(s,e)=>timer.Start();
             ShowState("尚未连接 · 先识别设备，再连接游戏");
-            journal.Write("gui_opened",new{bundle=package.Version,offline_preview=preview,unlimited_default=true,automatic_resume=false});
+            journal.Write("gui_opened",new{bundle=package.Version,offline_preview=preview,unlimited_default=true,automatic_resume=true,continue_hotkey="F9"});
             Buttons();
         }
         static void Setup(Button b,string text,int width=215) {
@@ -295,7 +295,7 @@ namespace SplitKbm {
             status=new InputStatus {State=1,Error=2,MenuPending=0,P1=8564,P2=4596,Detail="Dual keyboard/mouse running",MenuDetail="menu_both_ready_verified"};
             Render();configure.Enabled=launch.Enabled=connect.Enabled=false;
             join.Enabled=ready.Enabled=returnGame.Enabled=refresh.Enabled=start.Enabled=stop.Enabled=end.Enabled=true;
-            Add("P2 已加入；Mio / Zoe 均已准备。");Add("游戏切到后台后停止接管，点击“开始／继续双键鼠”恢复。");
+            Add("P2 已加入；Mio / Zoe 均已准备。");Add("特殊场景会尝试自动恢复；手动停止后可在游戏内按 F9 继续。");
             Program.Snapshot(this,Path.Combine(directory,"main.png"));
             ClientSize=new Size(904,751);Program.Snapshot(this,Path.Combine(directory,"main-minimum.png"));
             status.State=3;Render();join.Enabled=ready.Enabled=start.Enabled=false;Program.Snapshot(this,Path.Combine(directory,"running.png"));

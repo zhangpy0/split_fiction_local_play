@@ -5,16 +5,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NATIVE_SUITES = {
-    "core": 41, "adapter": 36, "registry": 12, "dll": 12, "gate": 14,
-    "topology": 19, "host": 14, "capture": 64, "exports": 10,
-    "integration": 39, "observe_detach": 15, "menu": 55, "menu_pump": 22,
+    "core": 44, "adapter": 36, "registry": 12, "dll": 12, "gate": 14,
+    "topology": 21, "host": 14, "capture": 66, "exports": 10,
+    "integration": 116, "observe_detach": 15, "menu": 55, "menu_pump": 22,
     "native_menu": 28, "identification": 24,
 }
 REPLAY_SUITES = {
     "key_replay.json": 23, "schedule_replay.json": 7, "weak_replay.json": 4,
     "host_profile_replay.json": 17, "type_restore_replay.json": 2,
     "menu_replay.json": 19, "controller_checks.json": 19, "wizard_checks.json": 73,
-    "pipeline_checks.json": 16,
+    "pipeline_checks.json": 17,
 }
 
 
@@ -79,7 +79,7 @@ def verify(root=ROOT):
     hashes("pipeline source", {"tools/" + n: h for n, h in pipeline["source_sha256"].items()})
     check("pipeline remains offline", not pipeline["game_launched"] and not pipeline["live_process_access"])
     gui = read("gui_build.json")
-    check("GUI suite", gui["passed"] == 98 == len(gui["checks"]))
+    check("GUI suite", gui["passed"] == 99 == len(gui["checks"]))
     check("portable GUI", gui["portable_no_python"]["passed"] is True and
           gui["portable_no_python"]["game_access"] is False)
     check("workspace root", Path(gui["workspace_check"]["root"]).resolve() == root.resolve())

@@ -2,6 +2,22 @@
 #include "native_adapter.hpp"
 namespace sf {
 struct ObjectStamp {Address address=0;std::int32_t index=-1,serial=0;};
+inline bool operator==(const ObjectStamp& a,const ObjectStamp& b) {
+    return a.address==b.address && a.index==b.index && a.serial==b.serial;
+}
+struct SessionIdentity {
+    ObjectStamp lobby{};std::array<ObjectStamp,2> players{},identities{};
+    bool valid() const {
+        return lobby.address && lobby.serial>0 && players[0].address && players[1].address &&
+            identities[0].address && identities[1].address;
+    }
+    bool same_local_session(const SessionIdentity& other) const {
+        return valid() && other.valid() && lobby==other.lobby && identities==other.identities;
+    }
+};
+inline bool operator==(const SessionIdentity& a,const SessionIdentity& b) {
+    return a.lobby==b.lobby && a.players==b.players && a.identities==b.identities;
+}
 class ObjectRegistry {
     Address base_;
     Host host_;

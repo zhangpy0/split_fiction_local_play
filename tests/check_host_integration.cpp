@@ -112,7 +112,7 @@ Address block(){auto p=VirtualAlloc(nullptr,0x10000,MEM_COMMIT|MEM_RESERVE,PAGE_
 }
 int main(int argc,char** argv){
  using namespace fixture;
- unsigned checks=0;auto check=[&](bool b){require(b,"host integration assertion");++checks;};
+ unsigned checks=0;const char* stage="setup";auto check=[&](bool b){require(b,stage);++checks;};
  try {
   image=reinterpret_cast<Address>(VirtualAlloc(nullptr,profile::image_size,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE));check(image!=0);
   IMAGE_DOS_HEADER dos{};dos.e_magic=IMAGE_DOS_SIGNATURE;dos.e_lfanew=0x100;put(image,dos);
@@ -252,17 +252,118 @@ int main(int argc,char** argv){
    raw.data.keyboard.VKey='W';raw.data.keyboard.MakeCode=0x11;
    SendMessageW(window,WM_INPUT,RIM_INPUT,reinterpret_cast<LPARAM>(&raw));tick_frame();
    check(edges[0]==0 && edges[1]==1 && refs==1);check(snapshot()==3 && s.packets[1]==1);
+    // Death/respawn and special encounters temporarily raise the gameplay/UI
+    // gate. Restore OS input, settle the old session, then resume only the same
+    // local lobby identities after stable frames.
+    put(gi+0x3bd,uint8_t(1));SendMessageW(window,WM_TIMER,0x53464b42,0);
+    check(snapshot()==4 && resume_intent.pending && !capture.pending());
+    put(gi+0x3bd,uint8_t(0));
+    for(unsigned i=0;i<8 && s.state!=3;++i)tick_frame();
+    check(snapshot()==3 && capture.pending() && !resume_intent.pending &&
+        std::string(s.detail).find("automatically resumed")!=std::string::npos);
+    // A new local identity must never inherit the old session's automatic intent.
+    auto identity_index=read<unsigned>(id[1]+12);
+    auto identity_serial=read<unsigned>(chunk+identity_index*24+16);
+    put(gi+0x3bd,uint8_t(1));SendMessageW(window,WM_TIMER,0x53464b42,0);
+    auto replacement_stop=snapshot();
+    check(replacement_stop==4);check(resume_intent.pending);check(!capture.pending());
+    check(SFH_Join(nullptr)==0 && SFH_Ready(nullptr)==0);
+    for(unsigned i=0;i<5 && session->state()!=Session::State::Idle;++i)tick_frame();
+    check(session->state()==Session::State::Idle && resume_intent.pending);
+    put(gi+0x3bd,uint8_t(0));put(chunk+identity_index*24+16,identity_serial+1);tick_frame();
+    check(snapshot()==1 && !resume_intent.pending && !capture.pending() &&
+        std::string(s.detail).find("identities changed")!=std::string::npos);
+    put(chunk+identity_index*24+16,identity_serial);
+    check(SFH_Start(nullptr)==1);
+    for(unsigned i=0;i<12 && snapshot()!=3;++i)tick_frame();check(snapshot()==3);
+    stage="F8 resume cancellation";
+    // F8 while an automatic resume is pending cancels it without a GUI trip.
+    put(gi+0x3bd,uint8_t(1));SendMessageW(window,WM_TIMER,0x53464b42,0);
+    auto hotkey_stop=snapshot();
+    check(hotkey_stop==4);check(resume_intent.pending);check(!capture.pending());
+    for(unsigned i=0;i<5 && session->state()!=Session::State::Idle;++i)tick_frame();
+    check(session->state()==Session::State::Idle && resume_intent.pending);
+    PostMessageW(window,WM_KEYDOWN,VK_F8,0);
+    auto stop_until=GetTickCount64()+2000;MSG stop_message{};
+    while(resume_intent.pending && GetTickCount64()<stop_until) {
+     while(PeekMessageW(&stop_message,nullptr,0,0,PM_REMOVE)){TranslateMessage(&stop_message);DispatchMessageW(&stop_message);}
+     if(resume_intent.pending)MsgWaitForMultipleObjects(0,nullptr,FALSE,10,QS_ALLINPUT);
+    }
+    check(!resume_intent.pending && !commands.start && snapshot()==1);
+    put(gi+0x3bd,uint8_t(0));check(SFH_Start(nullptr)==1);
+    for(unsigned i=0;i<12 && snapshot()!=3;++i)tick_frame();check(snapshot()==3);
+    stage="special scene plus focus recovery";
+    // If focus is lost while a special-scene resume is pending, keep waiting.
+    // Returning foreground resumes only after the normal safety gates pass.
+    put(gi+0x3bd,uint8_t(1));SendMessageW(window,WM_TIMER,0x53464b42,0);
+    check(snapshot()==4 && resume_intent.pending && !capture.pending());
+    SendMessageW(window,WM_KILLFOCUS,0,0);focused=false;
+    check(observed_focus_loss.load());
+    for(unsigned i=0;i<5 && session->state()!=Session::State::Idle;++i)tick_frame();
+    put(gi+0x3bd,uint8_t(0));
+    for(unsigned i=0;i<12 && std::string(status.detail).find("foreground")==std::string::npos;++i)tick_frame();
+    check(snapshot()==2 && resume_intent.pending && !capture.pending() &&
+        std::string(s.detail).find("foreground")!=std::string::npos);
+    focused=true;for(unsigned i=0;i<12 && snapshot()!=3;++i)tick_frame();
+    check(snapshot()==3 && !resume_intent.pending && capture.pending());
+   stage="explicit stop while paused";
    // Stop while paused: real window timer restores OS capture without Tick.
+   auto reset_before_pause=reset_count[0];check(reset_count[1]==reset_before_pause);
    put(gi+0x368,1);check(SFH_Stop(nullptr)==1);SendMessageW(window,WM_TIMER,0x53464b42,0);
-   check(snapshot()==4 && !capture.pending() && reset_count[0]==0 && reset_count[1]==0);
+    check(snapshot()==4 && !capture.pending() && reset_count[0]==reset_before_pause &&
+        reset_count[1]==reset_before_pause && !resume_intent.pending);
    put(gi+0x368,0);tick_frame();tick_frame();tick_frame();
-   check(snapshot()==1 && refs==0 && reset_count[0]==1 && reset_count[1]==1);
+    check(snapshot()==1 && refs==0 && reset_count[0]==reset_before_pause+1 &&
+        reset_count[1]==reset_before_pause+1);
    check(read<uint8_t>(components[0]+0x120)==2 && read<uint8_t>(components[1]+0x120)==2);
-   check(SFH_Start(nullptr)==1);tick_frame();tick_frame();tick_frame();check(snapshot()==3);
-   focused=false;SendMessageW(window,WM_TIMER,0x53464b42,0);check(snapshot()==4 && !capture.pending());
-   focused=true;tick_frame();tick_frame();tick_frame();check(snapshot()==1 && refs==0);
+    check(SFH_Start(nullptr)==1);for(unsigned i=0;i<12 && snapshot()!=3;++i)tick_frame();check(snapshot()==3);
+    stage="plain focus recovery";
+    focused=false;SendMessageW(window,WM_TIMER,0x53464b42,0);
+    auto focus_stop=snapshot();check(focus_stop==4);check(!capture.pending());check(resume_intent.pending);
+    for(unsigned i=0;i<5 && session->state()!=Session::State::Idle;++i)tick_frame();
+    check(snapshot()==2 && resume_intent.pending);
+    focused=true;for(unsigned i=0;i<12 && snapshot()!=3;++i)tick_frame();
+    check(snapshot()==3 && refs==0 && !resume_intent.pending);
+    stage="F9 continue";
+    check(SFH_Stop(nullptr)==1);SendMessageW(window,WM_TIMER,0x53464b42,0);
+    for(unsigned i=0;i<8 && snapshot()!=1;++i)tick_frame();
+    check(snapshot()==1 && !capture.pending() && !resume_intent.pending);
+    capture.fail("bound device removed");
+    PostMessageW(window,WM_KEYDOWN,VK_F9,0);
+    MSG rejected_message{};auto reject_until=GetTickCount64()+250;
+    while(GetTickCount64()<reject_until) {
+     while(PeekMessageW(&rejected_message,nullptr,0,0,PM_REMOVE)){TranslateMessage(&rejected_message);DispatchMessageW(&rejected_message);}
+     MsgWaitForMultipleObjects(0,nullptr,FALSE,10,QS_ALLINPUT);
+    }
+    check(!commands.start && snapshot()==1);
+    // Test-only reset of the capture fault via a complete takeover/restore;
+    // production requires correcting the device fault or restarting.
+    capture.begin();check(capture.pending());check(capture.restore());
+    // F9 reaches the permanent game-thread message hook while capture is idle.
+    PostMessageW(window,WM_KEYDOWN,VK_F9,0);
+    PostMessageW(window,WM_KEYUP,VK_F9,0);
+    MSG continue_message{};auto f9_until=GetTickCount64()+2000;
+    unsigned swallowed_f9=0;
+    while(!commands.start && GetTickCount64()<f9_until) {
+     while(PeekMessageW(&continue_message,nullptr,0,0,PM_REMOVE)){
+      if(continue_message.message==WM_NULL && continue_message.wParam==VK_F9)++swallowed_f9;
+      TranslateMessage(&continue_message);DispatchMessageW(&continue_message);
+     }
+     if(!commands.start)MsgWaitForMultipleObjects(0,nullptr,FALSE,10,QS_ALLINPUT);
+    }
+    while(PeekMessageW(&continue_message,nullptr,0,0,PM_REMOVE)){
+     if(continue_message.message==WM_NULL && continue_message.wParam==VK_F9)++swallowed_f9;
+     TranslateMessage(&continue_message);DispatchMessageW(&continue_message);
+    }
+    auto f9_state=snapshot();
+    check(commands.start);check(f9_state==2);check(swallowed_f9==2);
+    for(unsigned i=0;i<12 && snapshot()!=3;++i)tick_frame();check(snapshot()==3);
+   stage="final detach";
    uint32_t result=0;std::thread worker([&]{result=SFH_Detach(nullptr);});worker.join();
-   check(result==1 && snapshot()==5);auto n=originals;tick_frame();check(originals==n+2);
+    check(result==0 && snapshot()==3);
+    for(unsigned i=0;i<5 && s.state!=5;++i)tick_frame();
+    std::thread confirm([&]{result=SFH_Detach(nullptr);});confirm.join();
+    check(result==1);check(snapshot()==5);auto n=originals;tick_frame();check(originals==n+2);
   }
   UINT count=0;GetRegisteredRawInputDevices(nullptr,&count,sizeof prior);std::vector<RAWINPUTDEVICE> rows(count);
   GetRegisteredRawInputDevices(rows.data(),&count,sizeof prior);

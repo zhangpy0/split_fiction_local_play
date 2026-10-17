@@ -36,15 +36,18 @@ int main() {
   put(components[0]+0x340,10);put(components[0]+0x344,0.2f);
   check(topology.neutral(topology.leases()[0])); // smoothing settings are not residual velocity
   put(components[0]+0x338,0.3f);check(!topology.neutral(topology.leases()[0]));put(components[0]+0x338,0.0f);
-  put(gi+0x368,1);check(!topology.gameplay());put(gi+0x368,0);
-  put(lobby+0x50,static_cast<unsigned char>(3));check(!topology.gameplay());put(lobby+0x50,static_cast<unsigned char>(4));
-  put(lobby+0x51,static_cast<unsigned char>(1));check(!topology.gameplay());put(lobby+0x51,static_cast<unsigned char>(0));
+  put(gi+0x368,1);check(!topology.gameplay() && std::string(topology.gameplay_reason())=="paused");put(gi+0x368,0);
+  put(lobby+0x50,static_cast<unsigned char>(3));check(!topology.gameplay() && std::string(topology.gameplay_reason())=="lobby_state");put(lobby+0x50,static_cast<unsigned char>(4));
+  put(lobby+0x51,static_cast<unsigned char>(1));check(!topology.gameplay() && std::string(topology.gameplay_reason())=="network_mode");put(lobby+0x51,static_cast<unsigned char>(0));
   put(0x310000+16+8,static_cast<unsigned char>(0));check(!topology.discover(components[0]));
   put(0x310000+16+8,static_cast<unsigned char>(1));
-  put(0x2a0040,Address{0x440000});check(!topology.gameplay());put(0x2a0040,Address{0});
-  put(gi+0x3bd,static_cast<unsigned char>(1));check(!topology.gameplay());put(gi+0x3bd,static_cast<unsigned char>(0));
+  put(0x2a0040,Address{0x440000});check(!topology.gameplay() && std::string(topology.gameplay_reason())=="console");put(0x2a0040,Address{0});
+  put(gi+0x3bd,static_cast<unsigned char>(1));check(!topology.gameplay() && std::string(topology.gameplay_reason())=="special_ui");put(gi+0x3bd,static_cast<unsigned char>(0));
   put(0x300000,players[0]);check(!topology.gameplay());put(0x300000,players[1]);
   check(topology.gameplay());
+  auto identity=topology.session_identity(),respawn=identity;respawn.players[0].address+=0x1000;
+  check(identity.same_local_session(respawn));respawn.identities[1].serial++;
+  check(!identity.same_local_session(respawn));
   FrameClock clock;uint64_t f=0;check(clock.sample(0xfffffffe,f) && f==0xfffffffe);
   check(clock.sample(1,f) && f==0x100000001ULL);check(clock.sample(1,f));
   check(!clock.sample(0,f));check(clock.sample(2,f) && f==0x100000002ULL);

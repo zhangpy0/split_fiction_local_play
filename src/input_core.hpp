@@ -183,10 +183,12 @@ public:
 class Session {
 public:
     enum class State {Idle,Running,Stopping};
+    enum class StopReason {None,Explicit,Unavailable,InputFailure};
 private:
     Backend& backend_;
     InputQueue& queue_;
     State state_=State::Idle;
+    StopReason stop_reason_=StopReason::None;
     std::array<TypeState,2> saved_{};
     std::array<bool,2> owned_{},reset_{},done_{};
     std::array<unsigned,2> settled_{};
@@ -196,31 +198,38 @@ private:
 public:
     Session(Backend& backend,InputQueue& queue):backend_(backend),queue_(queue) {}
     State state() const {return state_;}
+    StopReason stop_reason() const {return stop_reason_;}
     bool start() {
         if(!backend_.game_thread() || state_!=State::Idle || !backend_.ready()) return false;
+        stop_reason_=StopReason::None;
         for(unsigned r=0;r<2;++r)
             if(backend_.life(r)!=Life::Valid || !backend_.neutral(r) || !backend_.save(r,saved_[r])) return false;
         if(!queue_.start()) return false;
         owned_={true,true};clear_cleanup();state_=State::Running;
-        for(unsigned r=0;r<2;++r) if(!backend_.keyboard_type(r)) {stop();return false;}
+        for(unsigned r=0;r<2;++r) if(!backend_.keyboard_type(r)) {stop(StopReason::InputFailure);return false;}
         return true;
     }
-    void stop() {
-        if(!backend_.game_thread() || state_==State::Idle || state_==State::Stopping) return;
-        state_=State::Stopping;queue_.stop();clear_cleanup();
+    void stop(StopReason reason=StopReason::Explicit) {
+        if(!backend_.game_thread() || state_==State::Idle) return;
+        if(state_==State::Stopping) {
+            if(stop_reason_==StopReason::Unavailable && reason!=StopReason::Unavailable)stop_reason_=reason;
+            return;
+        }
+        stop_reason_=reason;state_=State::Stopping;queue_.stop();clear_cleanup();
     }
     // Called before the ORIGINAL component Tick, never from WM_INPUT.
     bool before(unsigned role,std::uint64_t frame) {
         if(role>=2 || !backend_.game_thread()) return false;
-        if(state_==State::Running && (!queue_.active() || queue_.fault() || !backend_.ready())) stop();
+        if(state_==State::Running && (!queue_.active() || queue_.fault()))stop(StopReason::InputFailure);
+        if(state_==State::Running && !backend_.ready())stop(StopReason::Unavailable);
         if(state_==State::Stopping) {cleanup_before(role);return false;}
         if(state_!=State::Running) return false;
-        if(backend_.life(role)!=Life::Valid || !backend_.keyboard_type(role)) {stop();cleanup_before(role);return false;}
+        if(backend_.life(role)!=Life::Valid || !backend_.keyboard_type(role)) {stop(StopReason::Unavailable);cleanup_before(role);return false;}
         auto batch=queue_.frame(role,frame);
         for(auto& e:batch.events) {
             if(!queue_.active() || queue_.generation()!=batch.generation || queue_.fault() ||
                 backend_.life(role)!=Life::Valid || !backend_.deliver(role,e)) {
-                stop();cleanup_before(role);return false;
+                stop(StopReason::InputFailure);cleanup_before(role);return false;
             }
         }
         return true;

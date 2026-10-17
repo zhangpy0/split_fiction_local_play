@@ -10,6 +10,7 @@
 #include <mutex>
 #include <atomic>
 #include <cstdio>
+#include <cstring>
 namespace {
 using namespace sf;
 std::mutex control;
@@ -32,6 +33,10 @@ HostCommands commands;
 unsigned stable_ticks=0;
 std::uint64_t stable_frame=0;unsigned seen_roles=0;bool have_stable_frame=false;
 std::array<Address,2> last_components{};
+SessionIdentity active_identity{};
+struct ResumeIntent {bool pending=false,wait_for_foreground=false;std::uint64_t deadline=0;SessionIdentity identity{};char reason[48]{};} resume_intent;
+constexpr std::uint64_t resume_timeout_ms=120000;
+std::atomic<bool> observed_focus_loss{false};
 SFHStatus status{sizeof(SFHStatus),2,0,0,0,0,{0,0},{0,0},{},0,{}};
 std::unique_ptr<NativeMenu> menu_native;
 std::unique_ptr<MenuWorkflow> menu;
@@ -42,6 +47,33 @@ thread_local bool inside_tick=false;
 using Tick=void(*)(void*,float);
 void message(const char* detail,unsigned error=0) {
     status.error=error;std::snprintf(status.detail,sizeof status.detail,"%s",detail);
+}
+void reset_stability() {stable_ticks=0;seen_roles=0;have_stable_frame=false;}
+void cancel_resume() {resume_intent={};}
+bool resumable_reason(const char* reason) {
+    return reason && (!std::strcmp(reason,"special_ui") || !std::strcmp(reason,"lobby_state") ||
+        !std::strcmp(reason,"object_links") || !std::strcmp(reason,"player_lifetime") ||
+        !std::strcmp(reason,"viewport_lifetime") || !std::strcmp(reason,"native_readiness") ||
+        !std::strcmp(reason,"paused") || !std::strcmp(reason,"focus_lost"));
+}
+void arm_resume(const char* reason) {
+    const bool hard_fault=capture.fault() && capture.reason()!="focus lost";
+    if(!active_identity.valid() || !resumable_reason(reason) || commands.stop || commands.detach || hard_fault) {
+        cancel_resume();return;
+    }
+    if(!resume_intent.pending) {
+        resume_intent.pending=true;resume_intent.deadline=GetTickCount64()+resume_timeout_ms;
+        resume_intent.identity=active_identity;reset_stability();
+    }
+    if(!std::strcmp(reason,"focus_lost"))resume_intent.wait_for_foreground=true;
+    std::snprintf(resume_intent.reason,sizeof resume_intent.reason,"%s",reason);
+}
+bool request_continue(const char* source) {
+    const bool hard_fault=capture.fault() && capture.reason()!="focus lost" &&
+        capture.reason()!="reserved UI key stop";
+    if(!attached || detached || status.state!=1 || commands.detach || commands.stop || (menu && menu->pending()) ||
+       hard_fault || capture.pending() || (session && session->state()!=Session::State::Idle))return false;
+    cancel_resume();commands.request_start(GetTickCount64());status.state=2;message(source);return true;
 }
 Host make_host() {
     Host h;
@@ -75,6 +107,24 @@ LRESULT CALLBACK menu_dispatch(int code,WPARAM wp,LPARAM lp) {
         std::unique_lock<std::mutex> lock(control,std::try_to_lock);
         if(lock.owns_lock()) {
             auto msg=reinterpret_cast<MSG*>(lp);
+            const bool first_press=!(static_cast<std::uint64_t>(msg->lParam)&(1ull<<30));
+            if(GetForegroundWindow()==game_window && msg->message==WM_KEYDOWN && first_press &&
+               (msg->wParam==VK_F8 || msg->wParam==VK_ESCAPE) && (resume_intent.pending || commands.start)) {
+                cancel_resume();commands.request_stop();
+                if(!session || session->state()==Session::State::Idle) {
+                    commands.acknowledge_stop();status.state=1;
+                    message("Hotkey stop; automatic resume cancelled",2);
+                } else {
+                    status.state=4;message("Hotkey stop; cleanup pending",2);
+                }
+                msg->message=WM_NULL;
+            }
+            if(GetForegroundWindow()==game_window && msg->wParam==VK_F9 &&
+               (msg->message==WM_KEYDOWN || msg->message==WM_KEYUP)) {
+                if(msg->message==WM_KEYDOWN && first_press)
+                    request_continue("F9 Continue requested; release all keys");
+                msg->message=WM_NULL;
+            }
             if(msg->hwnd==game_window && msg->message==WM_TIMER && msg->wParam==menu_timer_id)msg->message=WM_NULL;
             if(menu && menu->pending()) {
                 struct Scope{Scope(){inside_tick=true;}~Scope(){inside_tick=false;}} scope;
@@ -90,11 +140,20 @@ LRESULT CALLBACK menu_dispatch(int code,WPARAM wp,LPARAM lp) {
     }
     return CallNextHookEx(nullptr,code,wp,lp);
 }
+LRESULT CALLBACK focus_dispatch(int code,WPARAM wp,LPARAM lp) {
+    if(code>=0) {
+        auto msg=reinterpret_cast<CWPSTRUCT*>(lp);
+        if(msg && msg->hwnd==game_window &&
+           ((msg->message==WM_ACTIVATEAPP && !msg->wParam) || msg->message==WM_KILLFOCUS))
+            observed_focus_loss=true;
+    }
+    return CallNextHookEx(nullptr,code,wp,lp);
+}
 uint32_t menu_request(unsigned op) {
-    if(!attached || detached || commands.detach || commands.start || commands.stop || capture.pending() ||
+    if(!attached || detached || resume_intent.pending || commands.detach || commands.start || commands.stop || capture.pending() ||
        (session && session->state()!=Session::State::Idle) || (menu && menu->pending()))return 0;
     menu.reset();menu_native=std::make_unique<NativeMenu>(base,make_host());menu=std::make_unique<MenuWorkflow>(menu_native->ops());
-    menu_hook.install(resident,game_thread,menu_dispatch);
+    menu_hook.install(resident,game_thread,menu_dispatch,focus_dispatch);
     if(!menu->begin(op,GetTickCount64()))return 0;
     if(!PostMessageW(game_window,WM_NULL,0,0)){menu->fail("menu wake message failed");menu_status();return 0;}
     menu_status();return 1;
@@ -109,7 +168,7 @@ void cleanup() {
     if(commands.detach) {
         if(!menu_unhook() || !capture.seal_guard() || !tick_gate.seal_restore()) {message("Waiting for hook restoration",3);return;}
         detached=true;attached=false;status.state=5;message("Detached; library retained until process exit");
-    } else {status.state=commands.start?2u:1u;}
+    } else {status.state=(commands.start || resume_intent.pending)?2u:1u;}
 }
 void window_service() {
     if(inside_tick || GetCurrentThreadId()!=game_thread)return;
@@ -119,10 +178,23 @@ void window_service() {
     try {
         if(!capture.pending())return;
         capture.check();
-        const bool stop=commands.stop || commands.detach || capture.fault() || !topology || !topology->gameplay();
+        const char* unavailable=topology?topology->gameplay_reason():"object_links";
+        const bool session_stopping=session && session->state()==Session::State::Stopping;
+        const auto stop_reason=session_stopping?session->stop_reason():Session::StopReason::None;
+        const bool explicit_stop=commands.stop || commands.detach || stop_reason==Session::StopReason::Explicit;
+        const bool focus_loss=capture.fault() && capture.reason()=="focus lost";
+        const bool input_failure=(capture.fault() && !focus_loss) || stop_reason==Session::StopReason::InputFailure;
+        const bool transient_unavailable=unavailable || focus_loss || stop_reason==Session::StopReason::Unavailable;
+        const bool stop=explicit_stop || input_failure || transient_unavailable;
         if(!stop)return;
         commands.start=false;
-        if(session)session->stop();
+        const char* resume_reason=focus_loss?"focus_lost":unavailable?unavailable:
+            (resume_intent.pending?resume_intent.reason:"native_readiness");
+        if(!explicit_stop && !input_failure && transient_unavailable && resumable_reason(resume_reason))
+            arm_resume(resume_reason);
+        else cancel_resume();
+        if(session)session->stop(explicit_stop?Session::StopReason::Explicit:
+            input_failure?Session::StopReason::InputFailure:Session::StopReason::Unavailable);
         capture.stop();
         // Paused components may not Tick. Restore OS input now, but do not
         // claim native reset/frame-history settlement until Tick resumes.
@@ -130,13 +202,23 @@ void window_service() {
         commands.acknowledge_stop();
         status.state=4;message("Window input restored; native cleanup waits for component Tick");
         if(!session || session->state()==Session::State::Idle)cleanup();
-    }catch(const std::exception& e) {commands.request_stop();capture.stop();status.state=6;message(e.what(),1);}
-    catch(...) {commands.request_stop();capture.stop();status.state=6;message("Window service exception",1);}
+    }catch(const std::exception& e) {cancel_resume();commands.request_stop();capture.stop();status.state=6;message(e.what(),1);}
+    catch(...) {cancel_resume();commands.request_stop();capture.stop();status.state=6;message("Window service exception",1);}
 }
 int before(Address c) {
     if(detached)return -1;
     ++status.ticks;
     if(commands.expire(GetTickCount64()))message("Start request expired; issue Start again when ready",2);
+    auto now_ms=GetTickCount64();
+    if(resume_intent.pending && observed_focus_loss.exchange(false))
+        resume_intent.wait_for_foreground=true;
+    if(resume_intent.pending && resume_intent.wait_for_foreground && GetForegroundWindow()==game_window) {
+        resume_intent.wait_for_foreground=false;resume_intent.deadline=now_ms+resume_timeout_ms;
+    }
+    if(resume_intent.pending && !resume_intent.wait_for_foreground &&
+       static_cast<std::int64_t>(now_ms-resume_intent.deadline)>=0) {
+        cancel_resume();status.state=1;message("Automatic resume expired; press F9 or use GUI Continue",2);
+    }
     std::uint64_t frame=0;
     if(!frame_clock.sample(read<std::uint32_t>(base+profile::frame_number),frame)) {
         commands.stop=true;message("Engine frame counter regressed",2);
@@ -145,26 +227,47 @@ int before(Address c) {
     if(commands.stop || commands.detach) {
         menu_cancel();
         commands.start=false;
-        if(session)session->stop();
+        cancel_resume();if(session)session->stop(Session::StopReason::Explicit);
         capture.stop();commands.stop=false;
     }
     if(session && session->state()!=Session::State::Idle) {
         if(capture.pending())capture.check();
-        if(capture.fault()){message(capture.reason().c_str(),2);session->stop();}
+        if(capture.fault()) {
+            if(capture.reason()=="focus lost") {message("Automatic resume waiting: foreground");arm_resume("focus_lost");session->stop(Session::StopReason::Unavailable);}
+            else {cancel_resume();message(capture.reason().c_str(),2);session->stop(Session::StopReason::InputFailure);}
+        }
         if(session->state()==Session::State::Stopping)status.state=4;
         cleanup();
         if(detached)return -1;
         const auto& leases=topology->leases();
         for(unsigned r=0;r<2;++r)if(leases[r].component==c) {
-            session->before(r,frame);return static_cast<int>(r);
+            auto prior=session->state();session->before(r,frame);
+            if(prior==Session::State::Running && session->state()==Session::State::Stopping &&
+               session->stop_reason()==Session::StopReason::Unavailable) {
+                auto reason=capture.reason()=="focus lost" || !capture.focused()?"focus_lost":topology->gameplay_reason();
+                arm_resume(reason?reason:"native_readiness");
+            }
+            return static_cast<int>(r);
         }
         return -1;
     }
     cleanup();if(detached || capture.pending())return -1;
-    if(!topology->discover(c) || !topology->gameplay()) {
-        stable_ticks=0;seen_roles=0;have_stable_frame=false;
-        status.components[0]=status.components[1]=0;status.state=commands.start?2u:1u;
-        message("Waiting for two ready local players, gameplay, unpaused viewport and valid object links");return -1;
+    if(!topology->discover(c)) {
+        reset_stability();status.components[0]=status.components[1]=0;
+        status.state=(commands.start || resume_intent.pending)?2u:1u;
+        message(resume_intent.pending?"Automatic resume waiting for local players and object links":
+            "Waiting for two ready local players, gameplay, unpaused viewport and valid object links");return -1;
+    }
+    if(resume_intent.pending && !resume_intent.identity.same_local_session(topology->session_identity())) {
+        cancel_resume();reset_stability();status.state=1;
+        message("Automatic resume cancelled: local lobby identities changed",2);return -1;
+    }
+    if(auto reason=topology->gameplay_reason()) {
+        reset_stability();status.components[0]=status.components[1]=0;
+        status.state=(commands.start || resume_intent.pending)?2u:1u;
+        if(resume_intent.pending) {char detail[128]{};std::snprintf(detail,sizeof detail,"Automatic resume waiting: %s",reason);message(detail);}
+        else message("Waiting for two ready local players, gameplay, unpaused viewport and valid object links");
+        return -1;
     }
     auto leases=topology->leases();
     std::array<Address,2> now{leases[0].component,leases[1].component};
@@ -175,10 +278,14 @@ int before(Address c) {
     }
     for(unsigned r=0;r<2;++r)if(now[r]==c)seen_roles|=1u<<r;
     for(unsigned r=0;r<2;++r)status.components[r]=now[r];
-    if(!commands.start)return -1;
+    const bool automatic=resume_intent.pending;
+    if(!commands.start && !automatic)return -1;
     if(stable_ticks<2){message("Waiting for two complete frames from both players");return -1;}
     status.state=2;
-    if(GetForegroundWindow()!=game_window){message("waiting_for_foreground");return -1;}
+    if(GetForegroundWindow()!=game_window){
+        message(automatic?"Automatic resume waiting: foreground":"waiting_for_foreground");
+        return -1;
+    }
     if(auto reason=DualCapture::begin_wait_reason()){message(reason);return -1;}
     if(!topology->neutral(leases[0]) || !topology->neutral(leases[1])) {
         message("Waiting for native input/actions and smoothing to become neutral");return -1;
@@ -191,9 +298,12 @@ int before(Address c) {
     capture.begin();
     session=std::make_unique<Session>(*adapter,queue);
     if(!session->start()) {
-        session->stop();capture.stop();cleanup();message("Session could not acquire neutral local players",2);commands.start=false;return -1;
+        if(automatic)cancel_resume();
+        session->stop(Session::StopReason::InputFailure);capture.stop();cleanup();
+        message("Session could not acquire neutral local players",2);commands.start=false;return -1;
     }
-    commands.start=false;status.state=3;message("Dual keyboard/mouse running; Esc/F8 stops");
+    commands.start=false;cancel_resume();observed_focus_loss=false;active_identity=topology->session_identity();status.state=3;
+    message(automatic?"Dual keyboard/mouse automatically resumed; F8/Esc stops":"Dual keyboard/mouse running; Esc/F8 stops");
     for(unsigned r=0;r<2;++r)if(leases[r].component==c) {session->before(r,frame);return static_cast<int>(r);}
     return -1;
 }
@@ -208,10 +318,10 @@ void tick(void* component,float seconds) {
         role=before(reinterpret_cast<Address>(component));frame=status.frame;
     }catch(const std::exception& e) {
         std::lock_guard<std::mutex> lock(control);
-        commands.start=false;if(session)session->stop();capture.stop();status.state=6;message(e.what(),1);
+        cancel_resume();commands.start=false;if(session)session->stop();capture.stop();status.state=6;message(e.what(),1);
     }catch(...) {
         std::lock_guard<std::mutex> lock(control);
-        commands.start=false;if(session)session->stop();capture.stop();status.state=6;message("Host callback exception",1);
+        cancel_resume();commands.start=false;if(session)session->stop();capture.stop();status.state=6;message("Host callback exception",1);
     }
     // Original Tick executes exactly once, outside the command lock.
     original(component,seconds);
@@ -223,10 +333,10 @@ void tick(void* component,float seconds) {
         if(session && session->state()==Session::State::Running)status.state=3;
     }catch(const std::exception& e) {
         std::lock_guard<std::mutex> lock(control);
-        if(session)session->stop();capture.stop();status.state=6;message(e.what(),1);
+        cancel_resume();if(session)session->stop();capture.stop();status.state=6;message(e.what(),1);
     }catch(...) {
         std::lock_guard<std::mutex> lock(control);
-        if(session)session->stop();capture.stop();status.state=6;message("Host after-Tick exception",1);
+        cancel_resume();if(session)session->stop();capture.stop();status.state=6;message("Host after-Tick exception",1);
     }
 }
 }
@@ -259,9 +369,10 @@ uint32_t __stdcall SFH_Install(const SFHConfig* config) {
         topology=std::make_unique<HostTopology>(base,make_host());
         capture.install_guard(base);
         tick_gate.install(reinterpret_cast<void**>(base+profile::tick_slot),reinterpret_cast<void*>(base+profile::tick),reinterpret_cast<void*>(&tick));
+        menu_hook.install(resident,game_thread,menu_dispatch,focus_dispatch);
         attached=true;status.state=1;message("Observing local input components; Start is explicit");return 1;
     }catch(const std::exception& e) {
-        capture.seal_guard();tick_gate.seal_restore();status.state=6;message(e.what(),1);return 0;
+        menu_unhook();capture.seal_guard();tick_gate.seal_restore();status.state=6;message(e.what(),1);return 0;
     }
 }
 uint32_t __stdcall SFH_Start(void*) {
@@ -269,13 +380,13 @@ uint32_t __stdcall SFH_Start(void*) {
     std::lock_guard<std::mutex> lock(control);
     if(!attached || detached || commands.detach || (menu && menu->pending()) || (session && session->state()!=Session::State::Idle))return 0;
     if(commands.stop)return 0;
-    commands.request_start(GetTickCount64());status.state=2;message("Start requested; return to the game and release all keys");return 1;
+    cancel_resume();commands.request_start(GetTickCount64());status.state=2;message("Start requested; return to the game and release all keys");return 1;
 }
 uint32_t __stdcall SFH_Stop(void*) {
     if(inside_tick)return 0; // Do not reenter the command mutex from native callbacks.
     std::lock_guard<std::mutex> lock(control);
     if(!attached || detached)return 0;
-    menu_cancel();commands.request_stop();
+    menu_cancel();cancel_resume();commands.request_stop();
     if((!session || session->state()==Session::State::Idle) && !capture.pending()) {
         commands.acknowledge_stop();status.state=1;message("Stopped; window input is native");
     }
@@ -286,7 +397,7 @@ uint32_t __stdcall SFH_Detach(void*) {
     std::lock_guard<std::mutex> lock(control);
     if(detached)return tick_gate.quiescent() && capture.quiescent()?1u:0u;
     if(!attached)return 0;
-    menu_cancel();commands.request_detach();
+    menu_cancel();cancel_resume();commands.request_detach();
     if((!session || session->state()==Session::State::Idle) && !capture.pending()) {
         if(menu_unhook() && capture.seal_guard() && tick_gate.seal_restore()){
             detached=true;attached=false;status.state=5;message("Detached; library retained until process exit");

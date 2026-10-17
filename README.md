@@ -1,6 +1,6 @@
 # 《双影奇境》双键鼠可行性研究
 
-**当前结论：纯双键鼠无手柄加入、双角色准备和普通玩法已通过本轮用户实测。GUI 已完成开发与离线验证，新增实机日志确认主流程成功。切后台后仍需手动继续，特殊二维瞄准尚待场景验证，是否需要额外适配未定。**
+**当前结论：纯双键鼠无手柄加入、双角色准备和普通玩法已有用户实测。2026-10-17 长时间日志确认死亡／Boss 特殊场景会触发旧版安全停机；当前源码已增加同一会话的受限自动恢复、回到游戏前台自动恢复和游戏内 F9 继续，已完成离线回归，仍需用新版 GUI 实机验证。特殊二维瞄准是否需要额外适配未定。**
 
 本目录包含分析资料、原生输入适配、设备活动识别、测试向导及 WinForms GUI。原生菜单路径使用普通 Steam 启动，无需额外脚本或特殊启动参数。游戏和双人成行参考文件未修改。
 
@@ -24,7 +24,7 @@
 
 双击 [Start-Dual-KBM.cmd](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/Start-Dual-KBM.cmd) 或 [SplitFictionDualKbm.exe](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/dist/SplitFictionDualKbm.exe)。首次从旧向导切换时先重启游戏；依次识别设备、Steam 启动、连接、加入 P2、选角准备、关卡开始。普通游玩不限时。
 
-本轮已完成 [GUI Code Review 与修复](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/GUI_CODE_REVIEW_20260927.md)，98 项 GUI 离线检查通过。
+本轮已完成 [GUI Code Review 与修复](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/GUI_CODE_REVIEW_20260927.md)；当前 GUI 99 项离线检查通过。
 
 详见 [GUI 使用说明](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/GUI_GUIDE.md)。EXE 内嵌现有已实测原生工具，终端用户不需要 Python。20:27 GUI 日志已确认加入、准备、开始和结束主流程，并记录前台切换成功；专项故障场景、长时间运行和人工玩法验收仍待补齐。
 

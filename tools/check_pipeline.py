@@ -7,6 +7,7 @@ from unittest.mock import patch
 import zipfile
 
 import pipeline as p
+import analyze_resume_log
 from verify_build import local_path, sha
 
 
@@ -205,6 +206,21 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(cleanup.call_args.args[0][-4:], ["/PID", "123456", "/T", "/F"])
         self.assertTrue(child.killed)
 
+    def test_resume_log_analysis_separates_gate_and_reserved_stops(self):
+        path = self.root / "events.jsonl"
+        rows = [
+            {"time": 1, "kind": "status", "data": {"state": 3, "error": 0, "detail": "running", "frame": 1, "packets": [1, 1]}},
+            {"time": 2, "kind": "status", "data": {"state": 1, "error": 0, "detail": "Waiting for two ready local players", "frame": 2, "packets": [1, 1]}},
+            {"time": 3, "kind": "command", "data": {"command": "start"}},
+            {"time": 4, "kind": "status", "data": {"state": 3, "error": 0, "detail": "running", "frame": 3, "packets": [2, 2]}},
+            {"time": 5, "kind": "status", "data": {"state": 1, "error": 2, "detail": "reserved UI key stop", "frame": 4, "packets": [2, 2]}},
+        ]
+        path.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf8")
+        result = analyze_resume_log.analyze(path)
+        self.assertEqual((result["running_outage_count"], result["clean_gate_outage_count"],
+                          result["reserved_key_outage_count"]), (2, 1, 1))
+        self.assertEqual(result["transitions"][0]["next_start_seconds"], 1)
+
 
 def main():
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(PipelineTests)
@@ -214,7 +230,8 @@ def main():
         raise SystemExit(1)
     report = {"passed": len(names), "checks": names, "game_access": False,
               "sources": {n: sha(p.ROOT / n) for n in
-                          ("tools/check_pipeline.py", "tools/pipeline.py", "tools/verify_build.py")}}
+                          ("tools/check_pipeline.py", "tools/pipeline.py", "tools/verify_build.py",
+                           "tools/analyze_resume_log.py")}}
     (p.ROOT / "reports").mkdir(exist_ok=True)
     (p.ROOT / "reports/pipeline_checks.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
     print(json.dumps({"passed": len(names)}))

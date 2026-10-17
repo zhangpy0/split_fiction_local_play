@@ -125,6 +125,10 @@ int main(){
     count=0;GetRegisteredRawInputDevices(nullptr,&count,sizeof(old));check(count==1);
     c.begin();q.start();key.header.hDevice=reinterpret_cast<HANDLE>(12);key.data.keyboard.VKey=VK_F8;key.data.keyboard.Flags=0;
     SendMessageW(fixture_window,WM_INPUT,RIM_INPUT,reinterpret_cast<LPARAM>(&key));check(c.fault() && events_for(1).empty());check(c.restore());
+    c.begin();q.start();key.data.keyboard.VKey=VK_F9;
+    SendMessageW(fixture_window,WM_INPUT,RIM_INPUT,reinterpret_cast<LPARAM>(&key));
+    key.data.keyboard.Flags=RI_KEY_BREAK;SendMessageW(fixture_window,WM_INPUT,RIM_INPUT,reinterpret_cast<LPARAM>(&key));
+    check(!c.fault() && events_for(1).empty());check(c.restore());
     c.begin();q.start();fixture_focused=false;c.check();check(c.fault());check(c.restore());fixture_focused=true;
     c.begin();q.start();key.data.keyboard.VKey='W';key.data.keyboard.MakeCode=0x11;key.data.keyboard.Flags=0;
     SendMessageW(fixture_window,WM_INPUT,RIM_INPUT,reinterpret_cast<LPARAM>(&key));check(events_for(1).size()==1);

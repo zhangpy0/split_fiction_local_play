@@ -248,6 +248,8 @@ namespace SplitKbm {
                 status.State=4;Check("cleanup is not detached",status.Outcome("detach")=="pending");
                 Check("cleanup start is failed",status.Outcome("start")=="failed");
                 status.State=2;Check("start waits frames",status.Outcome("start")=="pending");
+                status.Detail="Automatic resume waiting: foreground";
+                Check("automatic resume has distinct title",status.Title.StartsWith("等待自动恢复"));
                 status.State=3;Check("start confirmed only running",status.Outcome("start")=="success");
                 status.State=6;Check("fault cannot be successful stop",status.Outcome("stop")=="failed");
                 Reject("unknown commands rejected",()=>status.Outcome("arbitrary"));

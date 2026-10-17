@@ -70,6 +70,7 @@ void session_tests() {
     InputQueue q;Fake b;Session s(b,q);b.thread=false;
     check(!s.start(),"wrong thread rejected");b.thread=true;
     check(s.start(),"session start");
+    check(s.stop_reason()==Session::StopReason::None,"new session has no stop reason");
     check(b.type[0].current==1 && b.type[0].synchronized==3 && b.type[1].synchronized==2,"keyboard type preserves native sync state");
     auto g=q.generation();q.keyboard(0,g,'W',17,0);q.keyboard(0,g,'W',17,1);
     s.before(0,1);s.before(0,1);
@@ -84,7 +85,8 @@ void session_tests() {
     check(b.type[0].current==2 && b.type[0].synchronized==3 && b.type[0].countdown==0.25f,"distinct type values restored");
     check(s.start(),"second session starts");g=q.generation();b.fail_at=3;
     q.keyboard(1,g,'A',30,0);s.before(1,5);
-    check(s.state()==Session::State::Stopping && b.resets[1]==2,"partial failure performs whole component reset");
+    check(s.state()==Session::State::Stopping && b.resets[1]==2 &&
+        s.stop_reason()==Session::StopReason::InputFailure,"partial failure records input failure and resets component");
     b.lives[0]=Life::Unknown;s.before(0,5);
     check(b.resets[0]==1,"unknown lifetime never dereferenced");
     b.lives[0]=Life::Retired;s.before(0,6);
@@ -92,6 +94,11 @@ void session_tests() {
     check(s.state()==Session::State::Stopping,"restore failure retained for retry");
     s.after(1,8);check(s.state()==Session::State::Idle,"retry finishes cleanup");
     check(b.restores[0]==1,"retired player not restored through stale pointer");
+    b.lives={Life::Valid,Life::Valid};b.available=true;b.fail_at=0;b.idle={true,true};
+    q.keyboard(1,q.generation(),'A',30,1);
+    check(s.start(),"third session starts for transient gate test");b.available=false;s.before(0,9);
+    check(s.state()==Session::State::Stopping && s.stop_reason()==Session::StopReason::Unavailable,
+        "transient gameplay gate is distinguished from input failure");
 }
 void batch_pair_test() {
     InputQueue q;q.start();auto epoch=q.generation();

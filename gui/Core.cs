@@ -202,7 +202,8 @@ namespace SplitKbm {
                 switch(State) {
                     case 0:return "尚未连接输入模块";
                     case 1:return "已停止 · 点击“开始／继续双键鼠”恢复";
-                    case 2:return "等待开始 · 返回游戏并松开全部按键";
+                    case 2:return Detail.StartsWith("Automatic resume",StringComparison.Ordinal)?
+                        "等待自动恢复 · 返回游戏并松开全部按键":"等待开始 · 返回游戏并松开全部按键";
                     case 3:return "双键鼠运行中";
                     case 4:return "清理中 · 恢复游戏运行后等待完成";
                     case 5:return "会话已结束 · 下次连接需重启游戏";

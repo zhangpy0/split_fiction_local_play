@@ -45,6 +45,6 @@
 
 ## 仍需实机验证的范围
 
-没有新增未修复的确定性代码问题。GUI 完整玩法流程、Windows 实际前台切换、设备拔插和各关卡覆盖仍需要实机测试；这些离线测试不能代替游戏验证。原有切后台后需手动“开始／继续”的行为保留；二维独立瞄准补丁仍未部署。
+本文件主体记录 2026-09-27 当时的 98 项审查结论。后续 2026-10-17 已增加死亡／特殊场景及回前台受限自动恢复、F8/Esc 取消与 F9 继续，当前 GUI 为 99 项，见 LIVE_RESUME_DIAGNOSIS_20261017.md。二维独立瞄准补丁仍未部署。
 
 产物：[修复后的 EXE](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/dist/SplitFictionDualKbm.exe)。使用前关闭正在运行的旧 GUI，再打开新版本。

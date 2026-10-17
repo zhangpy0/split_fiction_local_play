@@ -8,6 +8,7 @@ class HostTopology {
     ObjectRegistry registry_;
     TopologyLease lifetime_;
     std::array<Lease,2> leases_{};
+    SessionIdentity identity_{};
     std::vector<ObjectStamp> view_objects_;Address viewport_=0;
     template<class T> bool read(Address a,T& v) const {return memory_.read && memory_.read(a,&v,sizeof v);}
     bool object(Address a,ObjectStamp& s) {return registry_.acquire(a,s);}
@@ -64,11 +65,16 @@ public:
                !read(v+0x80,owner) || owner!=gi || (viewport && viewport!=v))return false;
             views.push_back(stamp);viewport=v;
         }
-        if(!lifetime_.acquire(found))return false;
+        SessionIdentity identity;
+        if(!lifetime_.acquire(found) || !registry_.capture(lobby,identity.lobby))return false;
+        for(unsigned r=0;r<2;++r)
+            if(!registry_.capture(found[r].player,identity.players[r]) ||
+               !registry_.capture(found[r].identity,identity.identities[r]))return false;
         view_objects_=std::move(views);viewport_=viewport;
-        leases_=found;return true;
+        leases_=found;identity_=identity;return true;
     }
     const std::array<Lease,2>& leases() const {return leases_;}
+    const SessionIdentity& session_identity() const {return identity_;}
     Life life(const Lease& l) const {return lifetime_.life(l);}
     bool current_links() const {
         Address gi=0,lobby=0;
@@ -96,18 +102,22 @@ public:
         }
         return true;
     }
-    bool gameplay() const {
-        if(life(leases_[0])!=Life::Valid || life(leases_[1])!=Life::Valid)return false;
-        for(auto& s:view_objects_)if(registry_.life(s)!=Life::Valid)return false;
-        if(!current_links())return false;
+    const char* gameplay_reason() const {
+        if(life(leases_[0])!=Life::Valid || life(leases_[1])!=Life::Valid)return "player_lifetime";
+        for(auto& s:view_objects_)if(registry_.life(s)!=Life::Valid)return "viewport_lifetime";
+        if(!current_links())return "object_links";
         Address console=1;unsigned char special_ui=1;
         // Shipping builds normally have no UConsole. A present console object
         // is conservatively unsupported until its state machine is validated.
-        if(!viewport_ || !read(viewport_+0x40,console) || console || !read(leases_[0].gi+0x3bd,special_ui) || special_ui)return false;
+        if(!viewport_ || !read(viewport_+0x40,console) || console)return "console";
+        if(!read(leases_[0].gi+0x3bd,special_ui) || special_ui)return "special_ui";
         unsigned char state=0,network=255;int pauses=-1;
-        return read(leases_[0].lobby+0x50,state) && state==4 && read(leases_[0].lobby+0x51,network) && network==0 &&
-            read(leases_[0].gi+0x368,pauses) && pauses==0;
+        if(!read(leases_[0].lobby+0x50,state) || state!=4)return "lobby_state";
+        if(!read(leases_[0].lobby+0x51,network) || network!=0)return "network_mode";
+        if(!read(leases_[0].gi+0x368,pauses) || pauses!=0)return "paused";
+        return nullptr;
     }
+    bool gameplay() const {return gameplay_reason()==nullptr;}
     bool neutral(const Lease& l) const {
         if(life(l)!=Life::Valid)return false;
         auto c=l.component;std::uint64_t modifiers=1;int dirty=-1;float velocity_x=1,velocity_y=1;

@@ -54,7 +54,7 @@ def main():
         for file,digest in r['sources'].items():
             check(report_name+' source: '+file,sha(ROOT/file)==digest)
     build=json.loads((ROOT/'reports/native_build.json').read_text())
-    expected_suites={'core':41,'adapter':36,'registry':12,'dll':12,'gate':14,'topology':19,'host':14,'capture':64,'exports':10,'integration':39,'observe_detach':15,'menu':55,'menu_pump':22,'native_menu':28,'identification':24}
+    expected_suites={'core':44,'adapter':36,'registry':12,'dll':12,'gate':14,'topology':21,'host':14,'capture':66,'exports':10,'integration':116,'observe_detach':15,'menu':55,'menu_pump':22,'native_menu':28,'identification':24}
     check('C++ suites passed',all(build[name]['passed']==count for name,count in expected_suites.items()))
     for file,digest in build['sources'].items():
         check('native build source: '+file,sha(ROOT/file)==digest)

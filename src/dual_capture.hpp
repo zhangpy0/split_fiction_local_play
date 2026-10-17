@@ -113,6 +113,9 @@ class DualCapture {
         ++packets[device/2];
         if(!(device&1) && raw.header.dwType==RIM_TYPEKEYBOARD && got>=offsetof(RAWINPUT,data)+sizeof(RAWKEYBOARD)){
             auto& key=raw.data.keyboard;
+            // F9 is a host-level Continue hotkey. Never leak it into either
+            // player's gameplay stream while capture is active.
+            if(key.VKey==VK_F9)return;
             // Reserved keys request complete release, not a synthetic menu action.
             if(!(key.Flags&RI_KEY_BREAK) && (key.VKey==VK_ESCAPE || key.VKey==VK_F8 || key.VKey==VK_OEM_3 || key.VKey==VK_TAB || key.VKey==VK_LWIN || key.VKey==VK_RWIN)){fail("reserved UI key stop");return;}
             if(!queue_.keyboard(device/2,queue_.generation(),key.VKey,key.MakeCode,key.Flags))fail("keyboard queue/packet");

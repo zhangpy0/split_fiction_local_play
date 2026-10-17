@@ -65,7 +65,7 @@ def snapshot(root, destination, manifest):
 
 def git_info(root):
     def query(*args):
-        result = subprocess.run(["git", "-C", str(root), *args], capture_output=True,
+        result = subprocess.run(["git", "-c", "safe.directory=" + str(root), "-C", str(root), *args], capture_output=True,
                                 text=True, encoding="utf8", timeout=10)
         return result.stdout.strip() if result.returncode == 0 else None
     try:
