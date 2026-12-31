@@ -1,8 +1,8 @@
 # 第二轮开发与 Code Review
 
-> 历史阶段文档：下文保留当时的结论与测试边界。当前原生普通玩法已有人工通过证据，GUI 主流程已有运行回读；最新状态与剩余工作见 [项目总览](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/PROJECT_OVERVIEW.md)。
+> 历史阶段文档：下文保留当时的结论与测试边界。当前原生普通玩法已有人工通过证据，GUI 主流程已有运行回读；最新状态与剩余工作见 [项目总览](PROJECT_OVERVIEW.md)。
 
-**后续更新：已新增纯双键鼠原生菜单命令、完整流程测试与实测工具，见 [实机验证说明](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/LIVE_VALIDATION.md)。下文保留第二轮历史结果。**
+**后续更新：已新增纯双键鼠原生菜单命令、完整流程测试与实测工具，见 [实机验证说明](LIVE_VALIDATION.md)。下文保留第二轮历史结果。**
 
 日期：2026-09-27。范围：补齐游戏内宿主、Tick、窗口 Raw Input、显式控制器；实现后进行代码审查并修复。所有源文件、补丁和二进制均在本研究目录。未启动游戏、未连接游戏进程、未注入或部署到游戏安装目录。
 
@@ -66,7 +66,7 @@ Install 只安装观察用 Tick／注册跳板，不接管设备。Start 请求�
 | 中 | 两玩家数组容量被误限为 2，零售 TArray 的预留容量可能更大 | 允许有限预留容量但 Num 必须为 2；容量为 4 的对象发现回归 |
 | 中 | 初始化未验证 EXE 前固定绑定；错误输入与编码不一致 | 验证后配置；设备包编码与 C++ 解析规则统一 |
 
-最终 C++ 回归共 **218 项通过**；新增宿主地址档案 17 项、类型恢复原生回放 2 项、控制器离线检查 9 项通过。实际回归总数见 [构建报告](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/native_build.json)。源文件与二进制哈希由报告固定。
+最终 C++ 回归共 **218 项通过**；新增宿主地址档案 17 项、类型恢复原生回放 2 项、控制器离线检查 9 项通过。实际回归总数见 [构建报告](../reports/native_build.json)。源文件与二进制哈希由报告固定。
 
 ## 验证与限制
 
@@ -87,7 +87,7 @@ Unicorn 额外执行宿主 World/control getter 和恢复类型的原始 Tick；
 
 ## 使用方式
 
-先按 [开发记录](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/DEVELOPMENT.md) 准备 Python 和 MSVC，在 PowerShell 构建：
+先按 [开发记录](DEVELOPMENT.md) 准备 Python 和 MSVC，在 PowerShell 构建：
 
 ~~~powershell
 .\.venv\Scripts\python.exe tools\build_native.py

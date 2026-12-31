@@ -1,12 +1,12 @@
 # 双键鼠原型开发进展
 
-> 历史阶段文档：下文保留当时的结论与测试边界。当前原生普通玩法已有人工通过证据，GUI 主流程已有运行回读；最新状态与剩余工作见 [项目总览](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/PROJECT_OVERVIEW.md)。
+> 历史阶段文档：下文保留当时的结论与测试边界。当前原生普通玩法已有人工通过证据，GUI 主流程已有运行回读；最新状态与剩余工作见 [项目总览](PROJECT_OVERVIEW.md)。
 
-> 本文为 2026-09-26 的第一轮记录。宿主／Tick／窗口接入及类型恢复策略已在下一轮更新，见[第二轮开发与审查](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/DEVELOPMENT_REVIEW.md)。
+> 本文为 2026-09-26 的第一轮记录。宿主／Tick／窗口接入及类型恢复策略已在下一轮更新，见[第二轮开发与审查](DEVELOPMENT_REVIEW.md)。
 
 日期：2026-09-26。**已从可行性分析推进到可编译的 C++ 核心、原生适配 DLL、独立设备探针和二维瞄准补丁。完整的游戏内双键鼠接入尚未完成。**
 
-开发与输出均在 D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility。没有启动游戏、打开游戏进程、注入 DLL、部署脚本或更改游戏安装文件。新 DLL 只在独立测试进程中加载过。
+开发与输出均在 .。没有启动游戏、打开游戏进程、注入 DLL、部署脚本或更改游戏安装文件。新 DLL 只在独立测试进程中加载过。
 
 ## 本轮实现
 
@@ -40,7 +40,7 @@
 | UObject serial 分配 | 0x02E310B0 | EDX index；原子 xadd 与 cmpxchg；必须先校验索引，非法索引会解引用空指针 |
 | 对象拒绝标志 | global 0x0F52CA60 OR 0x00200000 | 来自原生 weak 解析指令，不能套用旧项目的固定 mask |
 
-鼠标按钮、MouseX/Y、WheelAxis、ScrollUp/Down 常量由原生 EKeys 注册代码中的 RIP 相对引用生成，详见 [精确构建档案](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/adapter_profile.json)。生成器先检查完整 EXE SHA-256。DLL 的运行时检查包含 PE 元数据、原生入口签名和未改写的 Tick 槽；宿主仍负责实际文件哈希和模块来源验证。
+鼠标按钮、MouseX/Y、WheelAxis、ScrollUp/Down 常量由原生 EKeys 注册代码中的 RIP 相对引用生成，详见 [精确构建档案](../reports/adapter_profile.json)。生成器先检查完整 EXE SHA-256。DLL 的运行时检查包含 PE 元数据、原生入口签名和未改写的 Tick 槽；宿主仍负责实际文件哈希和模块来源验证。
 
 类型策略与旧项目的差异：本轮将 +0x120 设为 Keyboard(1)，保留 +0x121 与 +0x124，让原始 Tick 继续处理类型同步。原生 setter 0x0B181180 同时写两个类型字节，直接用它无法恢复原先不同的 current/synchronized 值。会话结束按保存的原值分别恢复。**实际反射 RPC、界面提示和游戏内同步未实测**，可能仍需调整策略；本轮没有把 P2 身份改成 device 0，没有创建第二身份。
 
@@ -58,7 +58,7 @@
 | 原生 serial 分配 | 4 检查通过 | 合成跨块对象表上的已有 serial、原子分配与重复获取；65 条指令 |
 | 二维补丁结构 | 6 检查通过 | 固定源版本、默认关闭、独立输入与反投影保留、花括号；不等于 .as 编译通过 |
 
-构建使用 MSVC 14.50.35717、x64、C++17、静态 CRT、/W4 /WX。构建报告包含源码和二进制哈希：[native_build.json](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/native_build.json)。最终一致性由 verify_reports.py 检查。
+构建使用 MSVC 14.50.35717、x64、C++17、静态 CRT、/W4 /WX。构建报告包含源码和二进制哈希：[native_build.json](../reports/native_build.json)。最终一致性由 verify_reports.py 检查。
 
 独立探针的 --list 已在本机运行，Windows 报告 2 个鼠标接口、5 个键盘接口。复合 HID 会暴露多个接口，这不是已经识别出两套实体设备的结论。尚未做实际双设备 --watch 操作。
 

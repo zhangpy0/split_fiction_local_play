@@ -15,6 +15,7 @@ import sys
 import uuid
 import zipfile
 
+from steam_paths import default_game_root
 from verify_build import local_path, sha, verify
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -227,8 +228,7 @@ def verify_previous(root):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", nargs="?", choices=("all", "check", "verify"), default="all")
-    parser.add_argument("--game-root", type=Path, default=Path(os.environ.get(
-        "SPLIT_FICTION_GAME_ROOT", "E:/SteamLibrary/steamapps/common/Split Fiction")))
+    parser.add_argument("--game-root", type=Path, default=default_game_root())
     args = parser.parse_args()
     if args.command == "verify":
         with build_lock(ROOT / "build/pipeline.lock"):

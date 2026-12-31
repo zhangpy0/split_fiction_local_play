@@ -1,6 +1,6 @@
 # 原生输入映射与 ABI 研究笔记
 
-> 后续进展：已完成限定配置的离线输入链与原生读取对照，37 组、210 项检查通过。本文为前期分析/计划，最新覆盖范围及修正见 [离线执行结果](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/OFFLINE_RESULTS.md)。
+> 后续进展：已完成限定配置的离线输入链与原生读取对照，37 组、210 项检查通过。本文为前期分析/计划，最新覆盖范围及修正见 [离线执行结果](OFFLINE_RESULTS.md)。
 
 本文件记录静态和隔离执行证据，不是可直接用于注入的稳定 SDK。地址全部为 RVA；运行时必须使用实际模块基址。只有当前 EXE 哈希匹配时才可作为研究起点。
 
@@ -34,7 +34,7 @@ EXE 位置：[SplitFiction.exe](<E:/SteamLibrary/steamapps/common/Split Fiction/
 | Lobby 输入身份查询候选 | 0x0B19DE80 | 视口传入设备 ID |
 | Lobby 玩家查询候选 | 0x0B19DDF0 | 视口查找并访问玩家组件 |
 
-证据文件：[viewport_key](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/disasm/viewport_key.txt)、[viewport_axis](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/disasm/viewport_axis.txt)、[构造路径](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/disasm/viewport_constructor.txt)。
+证据文件：[viewport_key](../reports/disasm/viewport_key.txt)、[viewport_axis](../reports/disasm/viewport_axis.txt)、[构造路径](../reports/disasm/viewport_constructor.txt)。
 
 注意：静态导出的 base_key／base_axis 是检查窗口，可能包含相邻函数或未覆盖完整函数，不以其窗口长度作为正式函数长度。原生语义名称来自调用关系和注册信息交叉核对，没有完整调试符号。
 
@@ -92,7 +92,7 @@ key 在 0x0B2915A6 调用 UE base key，传入已复制的新事件；axis 在 0
 
 0x0B17E630 虽在组件虚表中，但其函数体为清理数组等路径；不能因为处于虚表就将其当作 Tick。当前 Tick 候选需要真实线程与调用时序验证后才能作为 Hook 合约。
 
-[组件 Tick 反汇编](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/disasm/component_tick.txt) 显示，轴／动作发布之外，还检查身份复位条件，并可能清空输入。因此绕过视口投递组件也必须处理身份有效性。
+[组件 Tick 反汇编](../reports/disasm/component_tick.txt) 显示，轴／动作发布之外，还检查身份复位条件，并可能清空输入。因此绕过视口投递组件也必须处理身份有效性。
 
 ### 轴映射和调用约定
 
@@ -144,7 +144,7 @@ event >1 时原函数拒绝并释放临时 FKey；event 0=按下、1=松开。�
 
 ## 5. 异常展开与克隆限制
 
-[函数档案](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/native_profiles.json) 记录了完整范围内的各 .pdata 片段。
+[函数档案](../reports/native_profiles.json) 记录了完整范围内的各 .pdata 片段。
 
 | 函数 | 字节数 | 相对引用记录 | .pdata 片段 | 根 UNWIND_INFO |
 |---|---:|---:|---:|---|
@@ -170,7 +170,7 @@ event >1 时原函数拒绝并释放临时 FKey；event 0=按下、1=松开。�
 
 ## 7. 脚本证据及未决点
 
-详见[源码证据](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/source_evidence.json)及[主报告](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/FEASIBILITY.md)。
+详见[源码证据](../reports/source_evidence.json)及[主报告](FEASIBILITY.md)。
 
 - Binds.Cache 提取 80,009 个具有长度前缀的可打印 ASCII 字符串；这是提取器结果，不等同于完整绑定语法解析。
 - UHazeInputComponent 相关反射段暴露 getter、GetDebugInfo、IsUsingGamePad、NetSyncControlType，没有发现通用 InputKey／InputAxis 提交方法。

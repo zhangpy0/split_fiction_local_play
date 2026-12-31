@@ -13,9 +13,10 @@ from live_support import (Client, ControlError, EventJournal, ProcessLease, STAT
                           verify_tools as shared_verify_tools)
 
 import validate_live as live
+from steam_paths import default_game_root
 
 ROOT = live.ROOT
-DEFAULT_GAME = Path("E:/SteamLibrary/steamapps/common/Split Fiction")
+DEFAULT_GAME = default_game_root()
 ROLES = ("P1 键盘", "P1 鼠标", "P2 键盘", "P2 鼠标")
 CHECKLIST = (
     "P2 无手柄加入：画面显示两个本地玩家",

@@ -4,7 +4,7 @@
 
 ## 最新日志与定位
 
-本轮日志为 [20260927-173403/events.jsonl](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/logs/20260927-173403-wizard-1790501643664277500/events.jsonl:40)。
+本轮日志为 [20260927-173403/events.jsonl](../logs/20260927-173403-wizard-1790501643664277500/events.jsonl:40)。
 
 17:34:22 和 17:34:38 两次 Join 都返回：
 
@@ -26,7 +26,7 @@ vt_in_image=1 vt_rva=0xe6803d0
 4. 原生 Menu_AddLocalIdentityToLobby（0xb19f590）检查重复成员及档案状态，然后调用成员插入函数；不要求 LobbyOwner 先是成员。
 5. 用户看到左侧有玩家，也不意味着必须将该成员对象与菜单控制用的 LobbyOwner 对象判为同一个。实测日志没有记录两个成员的完整值，因此不把该画面反推成“两个席位必然为空”。
 
-原始指令回放报告：[menu_replay.json](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/menu_replay.json)。这次新增执行本地创建原始指令，并验证主身份保存、两空席位、主身份入席、已有非主身份玩家时保留该玩家等行为。UObject 分配、章节默认值和档案访问仍为明确测试边界，不代表真实登录已经通过。
+原始指令回放报告：[menu_replay.json](../reports/menu_replay.json)。这次新增执行本地创建原始指令，并验证主身份保存、两空席位、主身份入席、已有非主身份玩家时保留该玩家等行为。UObject 分配、章节默认值和档案访问仍为明确测试边界，不代表真实登录已经通过。
 
 ## 实现修复
 

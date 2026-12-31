@@ -4,7 +4,7 @@
 
 ## 改动
 
-新增 [live_support.py](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/tools/live_support.py)，供 [live_test_wizard.py](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/tools/live_test_wizard.py) 与 [validate_live.py](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/tools/validate_live.py) 共用：
+新增 [live_support.py](../tools/live_support.py)，供 [live_test_wizard.py](../tools/live_test_wizard.py) 与 [validate_live.py](../tools/validate_live.py) 共用：
 
 - 目标进程句柄、创建时间、实际宿主路径校验与按进程命名的 Python 控制互斥。
 - 命令结果与状态协议校验，不以 accepted=1 当作游戏操作完成。
@@ -41,11 +41,11 @@ GUI 与 Python 宿主路径不同，因此不互相接管同一个已加载进�
 7. 配置 JSON 与实际传给 Install 的设备包是否一致。
 8. 没有 --live --pid 时是否仍可能访问游戏。
 
-验证运行旧行为回归、故障模拟、独立测试辅助进程超时，以及当前测试进程的 Win32 句柄／模块枚举／互斥检查。不对真实游戏操作。最新数量见 [wizard_checks.json](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/wizard_checks.json) 和 [controller_checks.json](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/controller_checks.json)。
+验证运行旧行为回归、故障模拟、独立测试辅助进程超时，以及当前测试进程的 Win32 句柄／模块枚举／互斥检查。不对真实游戏操作。最新数量见 [wizard_checks.json](../reports/wizard_checks.json) 和 [controller_checks.json](../reports/controller_checks.json)。
 
 ## 用户反馈与剩余范围
 
-用户本轮反馈 GUI“测试基本没问题”，已记录为基本使用的正向人工反馈，见 [反馈记录](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/user_feedback_gui_20260927.json)。没有把这句话转换为逐项测试问卷，也不改写之前的原始结果。
+用户本轮反馈 GUI“测试基本没问题”，已记录为基本使用的正向人工反馈，见 [反馈记录](../reports/user_feedback_gui_20260927.json)。没有把这句话转换为逐项测试问卷，也不改写之前的原始结果。
 
 二维独立瞄准／双软光标指某些玩法中的两个独立屏幕准星：P1 鼠标只移动 P1 准星，P2 鼠标只移动 P2 准星。软件按各自鼠标位移维护准星位置，而非共用 Windows 唯一系统光标。这与普通鼠标转视角的输入分离是不同层的工作，候选补丁仍未编译／部署。
 

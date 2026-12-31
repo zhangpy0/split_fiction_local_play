@@ -1,20 +1,19 @@
 # 纯双键鼠：首轮实机验证
 
-> 工具更新：旧向导与 CLI 已同步日志失败隔离、持久化不确定状态和异常停止。旧宿主缺少新会话记录时，请先清理并正常重启游戏再安装。详见 [同步说明](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/PYTHON_TOOLS_REVIEW.md)。
+> 工具更新：旧向导与 CLI 已同步日志失败隔离、持久化不确定状态和异常停止。旧宿主缺少新会话记录时，请先清理并正常重启游戏再安装。详见 [同步说明](PYTHON_TOOLS_REVIEW.md)。
 
-日期：2026-09-27。本文保留底层命令和首轮验收方法。**后续 18:07 人工实测已通过无手柄加入与普通玩法，20:27 GUI 日志已确认主流程；当前状态见 [项目总览](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/PROJECT_OVERVIEW.md)。** 首轮 P2 对象校验失败是已修复的历史问题，见 [历史排查](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/LIVE_JOIN_DIAGNOSIS_20260927.md)。
+日期：2026-09-27。本文保留底层命令和首轮验收方法。**后续 18:07 人工实测已通过无手柄加入与普通玩法，20:27 GUI 日志已确认主流程；当前状态见 [项目总览](PROJECT_OVERVIEW.md)。** 首轮 P2 对象校验失败是已修复的历史问题，见 [历史排查](LIVE_JOIN_DIAGNOSIS_20260927.md)。
 
 ## 推荐：双击测试向导
 
-双击 [Start-Live-Test.cmd](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/Start-Live-Test.cmd)，菜单 1 按实际按键／鼠标移动自动识别设备，无需手填编号。按 [中文操作说明](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/TEST_WIZARD.md) 依次选择 1～6。向导自动识别进程、检查四设备并持续记录玩法状态；不要求手柄。下面保留底层命令，方便单独排查。
+双击 [Start-Live-Test.cmd](../Start-Live-Test.cmd)，菜单 1 按实际按键／鼠标移动自动识别设备，无需手填编号。按 [中文操作说明](TEST_WIZARD.md) 依次选择 1～6。向导自动识别进程、检查四设备并持续记录玩法状态；不要求手柄。下面保留底层命令，方便单独排查。
 
 ## 先配置四个物理设备
 
-在 PowerShell 进入本目录，设置 Python（以下是本机已验证可用的解释器）：
+在仓库根目录的 PowerShell 中使用项目虚拟环境运行：
 
 ~~~powershell
-Set-Location D:\AI\codex_workspace\split_fiction_dual_kbm_feasibility
-$sfPython = 'D:\AI\codex_workspace\itt-viewport-kbm-experiment\.venv\Scripts\python.exe'
+$sfPython = '.\.venv\Scripts\python.exe'
 & $sfPython tools\validate_live.py devices
 & $sfPython tools\validate_live.py configure
 & $sfPython tools\validate_live.py preflight
@@ -87,7 +86,7 @@ state=5 表示 Hook 和输入注册撤销完成。DLL 保留到退出游戏；�
 
 最新 MSVC /W4 /WX 构建通过，C++ 共 **405 项**（本轮新增主身份／成员分离回归 26 项）；菜单原生回放 **19 项**、控制工具检查 **19 项**、向导检查 **40 项**通过。
 
-测试执行生产宿主代码、真实隐藏窗口／Raw Input 注册／消息 Hook／跳板，游戏内存、设备事件和原生调用替身明确隔离；另用 Unicorn 执行原始身份分配、加入门禁、成员变更和公开 RPC 包装器。报告见 [native_build.json](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/native_build.json) 和 [menu_replay.json](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/menu_replay.json)。
+测试执行生产宿主代码、真实隐藏窗口／Raw Input 注册／消息 Hook／跳板，游戏内存、设备事件和原生调用替身明确隔离；另用 Unicorn 执行原始身份分配、加入门禁、成员变更和公开 RPC 包装器。报告见 [native_build.json](../reports/native_build.json) 和 [menu_replay.json](../reports/menu_replay.json)。
 
 后续实测已确认该零售构建的加入与四设备普通玩法。仍需专项确认：不同登录／档案状态、窗口线程与能力消费顺序的更多场景、对象 GC、拔插和换章。离线证明可按编号创建身份的提供器为 DevTCP，**不能假定零售运行时一定使用它**。没有安装虚拟手柄驱动，也没有通过开发在线系统替换零售系统。
 

@@ -70,7 +70,7 @@ $env:SF_BUILD_PYTHON = 'C:\path\to\python.exe'
 
 `verify_build.py` 服务当前交付：检查本次从源码生成的产物和离线测试。`verify_reports.py` 保留研究用途：依赖本机旧项目、游戏脚本、历史日志和历史报告，不能作为干净克隆的构建入口。历史报告可能对应旧脚本或旧 EXE，不应自动改写成新二进制已获实测通过。
 
-打包通过不等于本次新二进制已完成实机验收；发布清单明确记录 `live_gameplay_tested=false`。既有用户实测记录继续按原来的版本和范围保留。
+打包通过不等于本次新二进制已完成实机验收；发布清单明确记录 `live_gameplay_tested=false`。既有用户实测记录继续按原来的版本和范围保留。GitHub Releases 上传与校验说明见 [RELEASE.md](RELEASE.md)。
 
 ## Git 范围
 

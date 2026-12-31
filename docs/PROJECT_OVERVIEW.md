@@ -4,9 +4,9 @@
 
 项目已经从可行性研究推进到可运行的本地双键鼠工具：不用手柄即可加入第二位玩家，并通过两套物理键鼠分别控制角色。现阶段支持已有实测覆盖的普通玩法；二维特殊瞄准、长时间运行和多环境兼容尚未验收，不能据此认定全关卡完成。
 
-后续更新：用户反馈 GUI“测试基本没问题”，已记录为基本使用正向人工反馈；Python 工具关键故障保护已同步，见 [同步记录](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/PYTHON_TOOLS_REVIEW.md)。
+后续更新：用户反馈 GUI“测试基本没问题”，已记录为基本使用正向人工反馈；Python 工具关键故障保护已同步，见 [同步记录](PYTHON_TOOLS_REVIEW.md)。
 
-最初整理时仅分析了 20:27 GUI 日志与文档。后续已建立本地 Git 基线，并增加 Build.cmd 统一构建、验证和打包流程；工程化更新重新构建并离线测试，运行逻辑未修改，也未启动游戏。当前构建方法见 [BUILD.md](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/BUILD.md)。
+最初整理时仅分析了 20:27 GUI 日志与文档。后续已建立本地 Git 基线，并增加 Build.cmd 统一构建、验证和打包流程；工程化更新重新构建并离线测试，运行逻辑未修改，也未启动游戏。当前构建方法见 [BUILD.md](BUILD.md)。
 
 ## 一、已经完成的工作
 
@@ -29,7 +29,7 @@
 
 ### 人工玩法验收：18:07 测试向导
 
-[原始人工结果](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/logs/20260927-180736-wizard-1790503656961417900/results.json) 中 6 项通过、1 项失败、1 项未测：
+[原始人工结果](../logs/20260927-180736-wizard-1790503656961417900/results.json) 中 6 项通过、1 项失败、1 项未测：
 
 - 通过：无手柄 P2 加入、Mio / Zoe 准备及进入关卡、仅 P1 操作、仅 P2 操作、同时输入独立且松开无粘键、F8 后重新开始。
 - 失败：切后台返回后 P2 不自动恢复，需向导 6 继续；这是现有停止／手动恢复策略造成的体验问题，原人工结果保持失败。
@@ -39,7 +39,7 @@
 
 ### GUI 主流程：20:27 新增日志
 
-本次检查发现 [20:27 GUI 日志](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/logs/20260927-202739-gui-40bacad7c86740e0a350ba559cefa23d/events.jsonl)，已保存为 [结构化分析](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/gui_live_20260927_202739.json)。
+本次检查发现 [20:27 GUI 日志](../logs/20260927-202739-gui-40bacad7c86740e0a350ba559cefa23d/events.jsonl)，已保存为 [结构化分析](../reports/gui_live_20260927_202739.json)。
 
 | 项目 | 日志证据 |
 |---|---|
@@ -98,7 +98,7 @@ flowchart TB
 
 ### 1. 识别设备与保存绑定
 
-[设备探针](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/src/input_probe.cpp) 在自身进程枚举 Raw Input 设备，通过实际活动确认设备，而不是按设备列表序号猜测两位玩家。
+[设备探针](../src/input_probe.cpp) 在自身进程枚举 Raw Input 设备，通过实际活动确认设备，而不是按设备列表序号猜测两位玩家。
 
 识别顺序为 P1 键盘 → P1 鼠标 → P2 键盘 → P2 鼠标，每步 6 秒。键盘要求按下并松开 W 至少两次；鼠标要求至少 4 个非零相对位移样本，累计距离达到 60。多台设备同时满足条件就拒绝选择，已分配设备不能重复分配。
 
@@ -106,7 +106,7 @@ flowchart TB
 
 ### 2. 控制器如何进入游戏
 
-[sf_control](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/src/runtime_control.cpp) 是短生命周期 Windows x64 程序，每个 GUI 命令启动一次：
+[sf_control](../src/runtime_control.cpp) 是短生命周期 Windows x64 程序，每个 GUI 命令启动一次：
 
 1. 验证 SplitFiction.exe 名称、完整 SHA-256、x64 架构、存活状态，并持有目标进程句柄。
 2. 使用按 PID 命名的互斥锁串行控制操作。
@@ -119,7 +119,7 @@ install 只安装观察与调度能力；start 才会接管键鼠。每条命令
 
 ### 3. 不用手柄如何让 P2 加入
 
-[NativeMenu](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/src/menu_native.hpp) 从对象表寻找有效 GameInstance，核对 World、Lobby、Online、Profile 和身份对象，然后 [MenuWorkflow](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/src/menu_workflow.hpp) 在游戏窗口线程逐步执行：
+[NativeMenu](../src/menu_native.hpp) 从对象表寻找有效 GameInstance，核对 World、Lobby、Online、Profile 和身份对象，然后 [MenuWorkflow](../src/menu_workflow.hpp) 在游戏窗口线程逐步执行：
 
 ~~~text
 本地加入页
@@ -146,15 +146,15 @@ install 只安装观察与调度能力；start 才会接管键鼠。每条命令
 
 ### 4. 两套键鼠如何真正分开
 
-[DualCapture](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/src/dual_capture.hpp) 在接管时为游戏窗口注册 Raw Input 键盘和鼠标，使用 RIDEV_NOLEGACY 抑制同一输入经普通键鼠消息再次进入游戏，防止重复投递或 P2 输入又流向 P1。
+[DualCapture](../src/dual_capture.hpp) 在接管时为游戏窗口注册 Raw Input 键盘和鼠标，使用 RIDEV_NOLEGACY 抑制同一输入经普通键鼠消息再次进入游戏，防止重复投递或 P2 输入又流向 P1。
 
 窗口子类过程接收 WM_INPUT，根据 hDevice 将事件投到 P1 或 P2 队列。未绑定设备不会被当作任一玩家的输入。
 
-游戏自身在输入模式变化时可能重新注册鼠标。[RawRegistrationGuard](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/src/raw_registration_guard.hpp) 只拦截游戏 EXE 的 RegisterRawInputDevices IAT 项，在接管期间暂存受支持的原生注册意图，恢复时应用最后意图。恢复过程会比对当前所有者，避免覆盖其他模块的注册。
+游戏自身在输入模式变化时可能重新注册鼠标。[RawRegistrationGuard](../src/raw_registration_guard.hpp) 只拦截游戏 EXE 的 RegisterRawInputDevices IAT 项，在接管期间暂存受支持的原生注册意图，恢复时应用最后意图。恢复过程会比对当前所有者，避免覆盖其他模块的注册。
 
 ### 5. 输入队列和帧时序
 
-[InputQueue / Session](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/src/input_core.hpp) 维护两套独立状态：
+[InputQueue / Session](../src/input_core.hpp) 维护两套独立状态：
 
 - 物理扫描码、左右修饰键、引用计数，用于去重和准确释放。
 - 有界事件队列；溢出或异常数据触发停止。
@@ -162,17 +162,17 @@ install 只安装观察与调度能力；start 才会接管键鼠。每条命令
 - 同一键的按下与松开不会在同一消费帧抵消；滚轮保留数字脉冲与轴值。
 - generation 使旧会话事件失效；每角色每引擎帧只消费一次。
 
-[宿主](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/src/runtime_module.cpp) 修改输入组件的 Tick 虚表槽：目标角色原始 Tick 前调用原生 Key / Axis 更新函数，原始 Tick 恰好执行一次，然后做清理确认。其他组件照常走原 Tick。
+[宿主](../src/runtime_module.cpp) 修改输入组件的 Tick 虚表槽：目标角色原始 Tick 前调用原生 Key / Axis 更新函数，原始 Tick 恰好执行一次，然后做清理确认。其他组件照常走原 Tick。
 
 启动前要求两位角色在至少两个完整引擎帧中稳定出现、窗口和 Tick 同线程、游戏在前台、非暂停、四设备在线、全部按键释放、消息队列无旧输入、原生动作和滤波残余为中立。
 
 ### 6. 原生对象、FKey 与输入类型
 
-[NativeAdapter](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/src/native_adapter.cpp) 为目标组件构造游戏自身的 24 字节 FKey，处理引用计数和参数所有权。按下时缓存对应 FKey，松开时使用相同键身份；不把原生函数的“未绑定”返回值误判为投递故障。
+[NativeAdapter](../src/native_adapter.cpp) 为目标组件构造游戏自身的 24 字节 FKey，处理引用计数和参数所有权。按下时缓存对应 FKey，松开时使用相同键身份；不把原生函数的“未绑定”返回值误判为投递故障。
 
 两位角色的输入类型在接管期间设置为 Keyboard，并保留原始 Tick 的同步机制。停止后恢复保存的 current 与倒计时，不把旧 synchronized 确认字节强行写回，避免抑制必要的类型恢复同步。
 
-[ObjectRegistry](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/src/object_registry.hpp) 以 address、对象索引、serial 验证 UObject 身份；[HostTopology](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/src/host_topology.hpp) 核对 World → GameInstance → Lobby → 玩家／身份／输入组件和视口关联。
+[ObjectRegistry](../src/object_registry.hpp) 以 address、对象索引、serial 验证 UObject 身份；[HostTopology](../src/host_topology.hpp) 核对 World → GameInstance → Lobby → 玩家／身份／输入组件和视口关联。
 
 这里的“租约”是校验记录，不是阻止 GC 的强引用。组件真正退休时可跳过对旧地址的复位；Unknown 不是销毁证明，会保留待清理状态。真实 GC、换章、重生等组合仍需专项实测。
 
@@ -195,7 +195,7 @@ F8、Esc、Tab、Win、反引号及失焦等会先停止当前接管。2026-10-1
 
 ### 8. GUI 与打包
 
-[GUI 代码](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/gui/MainForm.cs) 使用 C# 5 / WinForms / .NET Framework，编译为 x64 EXE。内嵌 sf_runtime.dll、sf_control.exe、sf_input_probe.exe，首次解包至 runtime/gui-资源版本，核对哈希后使用。
+[GUI 代码](../gui/MainForm.cs) 使用 C# 5 / WinForms / .NET Framework，编译为 x64 EXE。内嵌 sf_runtime.dll、sf_control.exe、sf_input_probe.exe，首次解包至 runtime/gui-资源版本，核对哈希后使用。
 
 主流程提供活动识别设备、Steam app 2001120 启动、连接、加入、准备、开始／继续、停止、结束、手动刷新和日志。普通游玩不限时，可选计时测试。点击加入／准备／开始时尝试切前台，轮询不抢焦点。
 
@@ -279,7 +279,7 @@ build_native.py 会重新生成地址档案并重编原生文件。只有变更�
 
 ## 七、待完善点与推荐顺序
 
-[详细待完善清单](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/PROJECT_BACKLOG.md) 按证据、影响和验收条件列出了事项。优先做三件事：
+[详细待完善清单](PROJECT_BACKLOG.md) 按证据、影响和验收条件列出了事项。优先做三件事：
 
 1. 为已能运行的 GUI 补人工验收：拔插、暂停、窗口切换、重生／换章、退出、重新连接及长时间运行。
 2. 补实机诊断：GUI 构建身份、真实运行模式、前台窗口候选及停止原因；改善结束时不必要的切前台错误，并评估轮询开销。

@@ -1,6 +1,6 @@
 # 两条原生输入路线的验证方案
 
-> 后续进展：已完成限定配置的离线输入链与原生读取对照，37 组、210 项检查通过。本文为前期分析/计划，最新覆盖范围及修正见 [离线执行结果](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/OFFLINE_RESULTS.md)。
+> 后续进展：已完成限定配置的离线输入链与原生读取对照，37 组、210 项检查通过。本文为前期分析/计划，最新覆盖范围及修正见 [离线执行结果](OFFLINE_RESULTS.md)。
 
 本方案回答“如何判断组件直调是否能替代私有视口副本”。状态截至 2026-09-26：已有 57 项有限原生指令回放通过；本方案列出的完整对照、运行时探针及实机步骤尚未执行。方案文件的校验通过不代表其中的测试已通过。
 
@@ -44,7 +44,7 @@ R 和 D 必须分开运行，每轮从等价的初始状态开始。不能先执
 
 ### 已有基础
 
-[replay_native.py](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/tools/replay_native.py) 执行当前 EXE 指令：
+[replay_native.py](../tools/replay_native.py) 执行当前 EXE 指令：
 
 - 身份／类型 getter 与 setter。
 - 两份合成组件的轴累计和 samples。
@@ -199,4 +199,4 @@ release_or_reset_completed / dropped_events / duplicate_events
 
 **先补全按键待处理集合、动作／轴帧发布和原生参考对照。** 这是回答“能否跳过私有视口副本”的最短证据链。随后做真实对象／时序观测，再进入短时 P2 输入；第二身份调查同期尽早开展。
 
-本次新增的是验证设计，没有新增实机成功结论。已有结果见[57 项局部回放](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/native_replay.json)，结构依据见[原生映射](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/NATIVE_MAP.md)，总体判断见[可行性报告](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/FEASIBILITY.md)。
+本次新增的是验证设计，没有新增实机成功结论。已有结果见[57 项局部回放](../reports/native_replay.json)，结构依据见[原生映射](NATIVE_MAP.md)，总体判断见[可行性报告](FEASIBILITY.md)。

@@ -1,6 +1,6 @@
 # 双影奇境：双键鼠实机测试向导
 
-> 工具更新：旧向导与 CLI 已同步日志失败隔离、持久化不确定状态和异常停止。旧宿主缺少新会话记录时，请先清理并正常重启游戏再安装。详见 [同步说明](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/PYTHON_TOOLS_REVIEW.md)。
+> 工具更新：旧向导与 CLI 已同步日志失败隔离、持久化不确定状态和异常停止。旧宿主缺少新会话记录时，请先清理并正常重启游戏再安装。详见 [同步说明](PYTHON_TOOLS_REVIEW.md)。
 
 双击本目录的 **Start-Live-Test.cmd**。它会自动寻找本机 Python 3.10+，无需安装额外 Python 库。打开向导只显示菜单；选择“3”才会向你选中的游戏进程加载观察模块。
 
@@ -47,7 +47,7 @@ state=4 表示清理尚未完成。若游戏暂停或停止 Tick，系统输入�
 
 若发生“控制调用超时／still pending”，调用结果未知，向导不会自动重复提交加入或启动。保留日志，先按 F8，查看状态；必要时正常退出游戏再试。直接关闭终端窗口无法保证运行 Python 的退出清理，请优先 F8 → Q。
 
-最新版本已修复大厅主身份与已入席玩家混为一谈的问题，见 [修复记录](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/LIVE_JOIN_OWNER_FIX_20260927.md)。空大厅会先加入主玩家，已有玩家会保留。Join 失败时记录具体 snapshot 分支。已有失败分析见 [日志对照](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/LIVE_JOIN_DIAGNOSIS_20260927.md)。重新运行需先正常退出并重启旧游戏。
+最新版本已修复大厅主身份与已入席玩家混为一谈的问题，见 [修复记录](LIVE_JOIN_OWNER_FIX_20260927.md)。空大厅会先加入主玩家，已有玩家会保留。Join 失败时记录具体 snapshot 分支。已有失败分析见 [日志对照](LIVE_JOIN_DIAGNOSIS_20260927.md)。重新运行需先正常退出并重启旧游戏。
 
 ## 常见未通过原因
 

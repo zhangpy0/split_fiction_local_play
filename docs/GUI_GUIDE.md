@@ -1,6 +1,6 @@
 # 双影奇境双键鼠 GUI
 
-双击 [Start-Dual-KBM.cmd](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/Start-Dual-KBM.cmd)，或直接打开 [SplitFictionDualKbm.exe](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/dist/SplitFictionDualKbm.exe)。Windows x64 / .NET Framework 4.5+，正常使用无需 Python，也无需手柄。
+双击 [Start-Dual-KBM.cmd](../Start-Dual-KBM.cmd)，或直接打开 [SplitFictionDualKbm.exe](../dist/SplitFictionDualKbm.exe)。Windows x64 / .NET Framework 4.5+，正常使用无需 Python，也无需手柄。
 
 ## 第一次使用
 
@@ -46,7 +46,7 @@ Windows 可能限制程序切换前台。如果界面提示未确认前台，手
 - 关闭时停止仍待处理：返回游戏使其继续处理，稍后再关 GUI；或者正常退出游戏。
 - 改过配置后无法开始：原会话的绑定不能被新配置覆盖，正常重启游戏后重新连接。
 
-日志保存在项目 logs/YYYYMMDD-HHMMSS-gui-*/events.jsonl，记录控制器命令、回读状态、前台切换和错误。原始日志含本机设备路径；问题排查直接提供该目录即可。测试问卷仍可用旧 [测试向导](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/TEST_WIZARD.md) 单独运行，但不要与 GUI 同时控制同一个游戏进程。
+日志保存在项目 logs/YYYYMMDD-HHMMSS-gui-*/events.jsonl，记录控制器命令、回读状态、前台切换和错误。原始日志含本机设备路径；问题排查直接提供该目录即可。测试问卷仍可用旧 [测试向导](TEST_WIZARD.md) 单独运行，但不要与 GUI 同时控制同一个游戏进程。
 
 ## 分发与实现
 
@@ -54,6 +54,6 @@ EXE 内嵌 sf_runtime.dll、sf_control.exe、sf_input_probe.exe，首次解包�
 
 GUI 使用标准 Steam app 2001120 启动，无需额外脚本、启动参数或游戏文件改写。设备识别采用现有 Raw Input 活动探针，连接及菜单操作采用已通过实测的原生控制器。打开 GUI 本身不会连接或接管游戏。
 
-当前限制与实测结果见 [本轮结果分析](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/LIVE_RESULTS_20260927_180736.md)。后续 20:27 GUI 日志已确认主要控制流程，见 [当前项目总览](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/PROJECT_OVERVIEW.md)；该日志未附人工玩法问卷或 GUI 自身修订标识。二维独立双光标／特殊瞄准没有因此获得完整支持。最新 [GUI Code Review 与修复](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/GUI_CODE_REVIEW_20260927.md) 记录故障恢复、计时、超时与解包修复。
+当前限制与实测结果见 [本轮结果分析](LIVE_RESULTS_20260927_180736.md)。后续 20:27 GUI 日志已确认主要控制流程，见 [当前项目总览](PROJECT_OVERVIEW.md)；该日志未附人工玩法问卷或 GUI 自身修订标识。二维独立双光标／特殊瞄准没有因此获得完整支持。最新 [GUI Code Review 与修复](GUI_CODE_REVIEW_20260927.md) 记录故障恢复、计时、超时与解包修复。
 
 构建：在 Windows PowerShell 中，用带 Python 3 的环境运行 python tools/build_gui.py。脚本校验 native_build.json 与现有原生二进制，编译 GUI，运行离线测试和独立 EXE 检查；不会重编原生模块或访问游戏进程。

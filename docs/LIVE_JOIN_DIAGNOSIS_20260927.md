@@ -18,7 +18,7 @@
 | 17:14:05—17:14:06 | 第二次 Join | 同样的对象快照检查失败 |
 | 17:14:31 | 退出向导 | 日志记录选择 Q；没有停止／撤销回读，不能从这份日志单独证明退出清理已完成 |
 
-原始证据：[events.jsonl](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/logs/20260927-171111-wizard-1790500271715572800/events.jsonl:63)。
+原始证据：[events.jsonl](../logs/20260927-171111-wizard-1790500271715572800/events.jsonl:63)。
 
 results.json 全部“未测”表示用户没有用 R 填写结果，不覆盖事件日志已经确认的 Join 失败。分析没有修改原始日志或设备配置。
 
@@ -37,15 +37,15 @@ frame=0、ticks=0、packets=[0,0] 是玩法输入组件的计数。测试尚未�
 | 选角准备 | May / Cody 的菜单脚本接口 | Mio / Zoe 的原生选角／准备接口 |
 | 额外验证负担 | 脚本编译、部署和回执一致性 | 对象布局、虚表、生命周期、线程与异步时序 |
 
-启动参数在 [GameLaunch.cs](D:/AI/codex_workspace/it_takes_two_local_play/gui/GameLaunch.cs:40) 中定义：
+启动参数在 [GameLaunch.cs](https://github.com/zhangpy0/it_takes_two_local_play/blob/main/gui/GameLaunch.cs#L40) 中定义：
 
 - -as-ignore-precompiled-data：让游戏忽略预编译 AngelScript 数据，从脚本源文件构建，因此部署的菜单修改才能生效。
 - -native-kbm-menu-session=...：为本次启动的菜单通信提供独立会话标识。
 - -native-kbm-menu-root=...：指定管理器和菜单脚本交换请求的目录。
 
-旧方案本身也是 Steam 启动。差异在于脚本部署和附加参数，而非“官方 Steam”与“非官方启动”。这些参数不负责模拟手柄，也不自动创建第二玩家。脚本桥主动读取 session/root，未提供时不会处理命令；见 [NativeKbmMenuBridgeV2.as](D:/AI/codex_workspace/it_takes_two_local_play/menu/source/NativeKbmMenuBridgeV2.as:87)。
+旧方案本身也是 Steam 启动。差异在于脚本部署和附加参数，而非“官方 Steam”与“非官方启动”。这些参数不负责模拟手柄，也不自动创建第二玩家。脚本桥主动读取 session/root，未提供时不会处理命令；见 [NativeKbmMenuBridgeV2.as](https://github.com/zhangpy0/it_takes_two_local_play/blob/main/menu/source/NativeKbmMenuBridgeV2.as#L87)。
 
-旧加入实现见 [ChapterJoinV2.as](D:/AI/codex_workspace/it_takes_two_local_play/menu/source/ChapterJoinV2.as:28)。双影奇境自带 LobbyPlayersWidget.as 同样存在 ProceedPendingJoin、PromptIdentitySignIn、LoadProfile 等流程。当前 DLL 路线是在原生层另建调用和等待流程，没有完整复用菜单控件里的异步状态。
+旧加入实现见 [ChapterJoinV2.as](https://github.com/zhangpy0/it_takes_two_local_play/blob/main/menu/source/ChapterJoinV2.as#L28)。双影奇境自带 LobbyPlayersWidget.as 同样存在 ProceedPendingJoin、PromptIdentitySignIn、LoadProfile 等流程。当前 DLL 路线是在原生层另建调用和等待流程，没有完整复用菜单控件里的异步状态。
 
 因此，当前版本从正常 Steam 启动符合它的设计。仅添加旧启动参数不会补上缺失的菜单脚本桥，也没有证据能修复此次对象快照失败。
 

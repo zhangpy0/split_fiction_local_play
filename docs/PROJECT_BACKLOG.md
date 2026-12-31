@@ -1,6 +1,6 @@
 # 项目待完善清单
 
-检查日期：2026-09-27。依据当前源码、构建报告、18:07 人工结果与新增 20:27 GUI 日志。本文记录后续工作，不代表这些项目已经实现，也不把缺少测试等同于已知崩溃。当前总览见 [PROJECT_OVERVIEW.md](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/PROJECT_OVERVIEW.md)。
+检查日期：2026-09-27。依据当前源码、构建报告、18:07 人工结果与新增 20:27 GUI 日志。本文记录后续工作，不代表这些项目已经实现，也不把缺少测试等同于已知崩溃。当前总览见 [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md)。
 
 优先级说明：A 为下一轮稳定性与使用验收重点；B 为功能扩展或明显体验改善；C 为发布维护。该排序是开发建议，不是代码审查严重性分级。
 
@@ -8,7 +8,7 @@
 
 **状态：用户后续反馈 GUI“测试基本没问题”，基本使用已有正向人工反馈；未明确覆盖的组合场景继续专项验收。**
 
-反馈见 [记录](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/user_feedback_gui_20260927.json)。不重复要求用户从头验证基本流程，也不将概括反馈当作拔插、长时间和所有章节逐项通过。
+反馈见 [记录](../reports/user_feedback_gui_20260927.json)。不重复要求用户从头验证基本流程，也不将概括反馈当作拔插、长时间和所有章节逐项通过。
 
 已有证据不能覆盖设备拔插、多个窗口模式、不同 USB 组合、暂停／恢复时机、死亡／重生、连续换章、角色重建、长时间游玩、Steam Overlay 和 GUI 关闭中的组合情况。20:27 GUI 日志没有人工结果表。
 
@@ -30,7 +30,7 @@
 
 **状态：已确认的诊断缺口。**
 
-[MainForm](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/gui/MainForm.cs:90) 的 gui_opened 只写入 native bundle 和默认设置。多个 GUI 修订使用相同原生 bundle；20:27 日志不能精确对应某次 EXE 修订。
+[MainForm](../gui/MainForm.cs:90) 的 gui_opened 只写入 native bundle 和默认设置。多个 GUI 修订使用相同原生 bundle；20:27 日志不能精确对应某次 EXE 修订。
 
 应增加 GUI 版本、EXE 哈希或源码构建标识、目标 EXE 哈希、实际计时值／不限时模式、设备绑定摘要、系统 DPI／窗口模式、最终关闭原因。尽量保存自动回读与人工问卷的对应关系，给 GUI 增加测试结果记录入口。
 
@@ -42,7 +42,7 @@
 
 20:27 日志第 505 行在 detach 已返回后记录“需要唯一的游戏主窗口”，随后 state=5 成功。因此不是结束失败。
 
-[Native.Target.Window](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/gui/Native.cs) 对“没有候选窗口”和“多个候选窗口”使用同一句错误，当前无法判断实际是哪种情况。[MainForm.Submit](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/gui/MainForm.cs) 在 stop／detach 后也尝试前台切换，即使清理已经完成。
+[Native.Target.Window](../gui/Native.cs) 对“没有候选窗口”和“多个候选窗口”使用同一句错误，当前无法判断实际是哪种情况。[MainForm.Submit](../gui/MainForm.cs) 在 stop／detach 后也尝试前台切换，即使清理已经完成。
 
 建议：记录候选窗口数量／句柄／可见状态；先回读，确认仍待游戏线程清理时才需要引导前台恢复。不得把辅助的前台失败升级为已成功命令的失败。
 
@@ -54,7 +54,7 @@
 
 测试向导与单次 CLI 共用 live_support.py：持久化不确定状态、按原进程与绑定校验、日志故障隔离、停止不依赖预读成功、超时后暂停自动轮询、采样失败停止、设备文件原子发布。两种 Python 工具共享会话记录，GUI 路径的宿主仍要求原工具清理或正常重启后切换。
 
-实现与检查见 [Python 工具故障保护同步](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/PYTHON_TOOLS_REVIEW.md)。Python 改动未做新增游戏实测；原生模块和 GUI EXE 保持不变。
+实现与检查见 [Python 工具故障保护同步](PYTHON_TOOLS_REVIEW.md)。Python 改动未做新增游戏实测；原生模块和 GUI EXE 保持不变。
 
 ## B1：特殊二维瞄准的兼容验证（按需适配）
 
@@ -68,7 +68,7 @@
 
 下一步应选择实际启用相关能力的玩法，分别验证 P1、P2 及双方同时瞄准，观察准星是否独立、某方是否无法进入瞄准，以及分屏／全屏转换后是否正常。可从 Island TopDown／Sidescroller 等脚本应用二维约束的场景调查，但不能仅凭脚本目录名推断本地化章节或实际双人能力配置。通过则保留现有实现；复现冲突后，再针对实际能力决定修复方式。
 
-[候选补丁](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/patches/independent_2d_aim/review.diff) 保留为研究方案：尝试取消互斥、按各自 RightStickRaw 积分 CursorUV，并避开共享光标分支。它没有编译或部署，宿主未接入 Haze.DualKBM.Independent2DAim 生命周期开关。只有确认需要该方案后，才验证加载／编译、恢复原行为、灵敏度和玩法兼容，不能将候选补丁存在等同于必须应用。
+[候选补丁](../patches/independent_2d_aim/review.diff) 保留为研究方案：尝试取消互斥、按各自 RightStickRaw 积分 CursorUV，并避开共享光标分支。它没有编译或部署，宿主未接入 Haze.DualKBM.Independent2DAim 生命周期开关。只有确认需要该方案后，才验证加载／编译、恢复原行为、灵敏度和玩法兼容，不能将候选补丁存在等同于必须应用。
 
 验收：目标玩法中两位玩家的瞄准方向或准星互不影响，暂停、恢复及视口变化正常；无需适配的玩法直接记录通过。
 
@@ -99,7 +99,7 @@ MenuWorkflow 的准备规则是已入席 owner 优先 Mio，否则按席位顺�
 
 **状态：已量测到控制器延迟，尚无证据认定它造成掉帧。**
 
-GUI 默认每约 1 秒读取状态；[runtime_control.cpp](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/src/runtime_control.cpp) 每次启动均重新计算完整游戏 EXE 哈希、打开进程并执行远程状态导出。当前 EXE 约 279 MB。20:27 的 161 次 status-json 控制器调用中位数约 184ms，P95 约 191ms。这是调用耗时，不能直接当 CPU 占用或游戏帧时间。
+GUI 默认每约 1 秒读取状态；[runtime_control.cpp](../src/runtime_control.cpp) 每次启动均重新计算完整游戏 EXE 哈希、打开进程并执行远程状态导出。当前 EXE 约 279 MB。20:27 的 161 次 status-json 控制器调用中位数约 184ms，P95 约 191ms。这是调用耗时，不能直接当 CPU 占用或游戏帧时间。
 
 建议先记录 CPU、I/O、GUI 响应和游戏帧耗时，再评估：等待命令时高频、稳定运行时降频、结束后停止轮询；必要时使用持久控制器、命名管道或共享状态，保留进程身份及版本校验。
 
@@ -126,7 +126,7 @@ GUI 日志每次包含 command、controller 原始 JSON 和解析后的 status�
 
 **状态：本地 Git 基线与统一构建／验证／打包入口已建立；CI、正式应用版本和 GUI 日志版本标识仍待完善。**
 
-已提供 Build.cmd，完整执行原生构建、回放、Python 检查、GUI 构建、当前产物校验和便携 ZIP 发布，见 [构建说明](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/BUILD.md)。清单记录 Git 提交、dirty、源码及二进制哈希、工具链和 bundle。历史 verify_reports 保留为本机研究证据校验，干净构建不依赖它。后续补版本号、变更记录、CI，并将构建身份写入 GUI 日志。
+已提供 Build.cmd，完整执行原生构建、回放、Python 检查、GUI 构建、当前产物校验和便携 ZIP 发布，见 [构建说明](BUILD.md)。清单记录 Git 提交、dirty、源码及二进制哈希、工具链和 bundle。历史 verify_reports 保留为本机研究证据校验，干净构建不依赖它。后续补版本号、变更记录、CI，并将构建身份写入 GUI 日志。
 
 EXE、会话文件、原始游戏日志、研究反汇编与编译缓存不应混为一个源码包；原生资料的分发范围也应单独决定。
 

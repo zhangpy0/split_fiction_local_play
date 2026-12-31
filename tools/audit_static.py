@@ -3,8 +3,10 @@ import argparse, bisect, hashlib, json, os, re, struct
 from pathlib import Path
 from datetime import datetime, timezone
 
+from steam_paths import default_game_root
+
 ROOT=Path(__file__).resolve().parents[1]
-GAME=Path(os.environ.get('SPLIT_FICTION_GAME_ROOT','E:/SteamLibrary/steamapps/common/Split Fiction'))
+GAME=default_game_root()
 
 def sha(path):
     h=hashlib.sha256()

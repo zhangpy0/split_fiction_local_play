@@ -1,6 +1,6 @@
 # 第 1、2 步离线执行结果
 
-> 历史阶段文档：下文保留当时的结论与测试边界。当前原生普通玩法已有人工通过证据，GUI 主流程已有运行回读；最新状态与剩余工作见 [项目总览](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/PROJECT_OVERVIEW.md)。
+> 历史阶段文档：下文保留当时的结论与测试边界。当前原生普通玩法已有人工通过证据，GUI 主流程已有运行回读；最新状态与剩余工作见 [项目总览](PROJECT_OVERVIEW.md)。
 
 日期：2026-09-26。执行范围：补全原生容器／输入 Tick／输入查询链，比较当前版本原生视口入口与组件直调适配器。全部运行在 Unicorn 合成内存中，没有启动游戏、访问游戏进程、加载游戏 DLL 或改写游戏文件。
 
@@ -203,20 +203,20 @@ P1 提交 delta=3.5、samples=2；P2 提交 delta=-7、samples=3。
 
 ## 6. 产物与复现
 
-- [核心回放环境](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/tools/replay_pipeline.py)
-- [对照、预期断言与反例测试](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/tools/compare_pipeline.py)
-- [JSON 完整结果、逐步快照和边界调用次数](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/pipeline_comparison.json)
-- [输入消费接口定位工具](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/tools/locate_consumers.py)
-- [原生动作帧反汇编](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/disasm/action_frame.txt)
-- [原生轴帧反汇编](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/disasm/axis_frame.txt)
-- [原生二维合成反汇编](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/disasm/vector_frame.txt)
-- [原生复位反汇编](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/disasm/component_reset.txt)
-- [最终报告校验](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/verification.json)
+- [核心回放环境](../tools/replay_pipeline.py)
+- [对照、预期断言与反例测试](../tools/compare_pipeline.py)
+- [JSON 完整结果、逐步快照和边界调用次数](../reports/pipeline_comparison.json)
+- [输入消费接口定位工具](../tools/locate_consumers.py)
+- [原生动作帧反汇编](../reports/disasm/action_frame.txt)
+- [原生轴帧反汇编](../reports/disasm/axis_frame.txt)
+- [原生二维合成反汇编](../reports/disasm/vector_frame.txt)
+- [原生复位反汇编](../reports/disasm/component_reset.txt)
+- [最终报告校验](../reports/verification.json)
 
 按 README 准备 Python 环境后，在 Git Bash 执行：
 
 ~~~bash
-cd /d/AI/codex_workspace/split_fiction_dual_kbm_feasibility
+cd <path-to-repo>
 ./.venv/Scripts/python.exe tools/compare_pipeline.py
 ./.venv/Scripts/python.exe tools/verify_reports.py
 ~~~

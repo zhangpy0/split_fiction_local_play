@@ -1,127 +1,124 @@
-# 《双影奇境》双键鼠可行性研究
+# split_fiction_local_play
 
-**当前结论：纯双键鼠无手柄加入、双角色准备和普通玩法已有用户实测。2026-10-17 长时间日志确认死亡／Boss 特殊场景会触发旧版安全停机；当前源码已增加同一会话的受限自动恢复、回到游戏前台自动恢复和游戏内 F9 继续，已完成离线回归，仍需用新版 GUI 实机验证。特殊二维瞄准是否需要额外适配未定。**
+《双影奇境》（*Split Fiction*）单实例原生双键鼠本地游玩管理器 / Local dual keyboard & mouse manager for *Split Fiction* on a single Windows PC.
 
-本目录包含分析资料、原生输入适配、设备活动识别、测试向导及 WinForms GUI。原生菜单路径使用普通 Steam 启动，无需额外脚本或特殊启动参数。游戏和双人成行参考文件未修改。
+> 姊妹项目 / Related project: [it_takes_two_local_play](https://github.com/zhangpy0/it_takes_two_local_play)（《双人成行》本地双键鼠）
 
-最新证据：[2026-09-27 18:07 实测结果与 GUI 审查](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/LIVE_RESULTS_20260927_180736.md)。本轮 6 项人工通过，窗口切换 1 项失败，拔插 1 项未测；保留原始人工结果。此前加入失败的历史排查见 [第一轮](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/LIVE_JOIN_DIAGNOSIS_20260927.md) 与 [owner 修复](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/LIVE_JOIN_OWNER_FIX_20260927.md)。
+---
 
-## 项目整理与当前状态
+## 简介 / Overview
 
-- [项目总览：已完成工作、实现逻辑、技术方案、目录与验证](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/PROJECT_OVERVIEW.md)
-- [待完善清单：证据、优先级、建议与验收条件](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/PROJECT_BACKLOG.md)
-- [20:27 GUI 实机日志分析](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/gui_live_20260927_202739.json)：四设备识别、连接、加入、准备、3 次开始、结束均有运行证据；未附人工玩法问卷，日志未标识 GUI 自身修订版。
+无需手柄、无需双开，在一台 Windows 电脑上使用**两套独立的键盘和鼠标**同时游玩《双影奇境》本地双人模式。
 
-用户后续反馈 GUI“测试基本没问题”；[Python 工具故障保护同步](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/PYTHON_TOOLS_REVIEW.md) 已完成，向导与 CLI 共用持久化会话和恢复逻辑。
+Play *Split Fiction* local co-op on a single Windows PC using **two independent keyboard + mouse sets**, with no controllers or second game instance required.
 
-## 构建与源码管理
+- 基于 Windows Raw Input 按物理设备分离 P1 / P2 输入，独立队列与状态机避免串键和粘键。
+- 内置 WinForms 图形界面（`SplitFictionDualKbm.exe`），内嵌原生工具，终端用户**无需安装 Python**。
+- 普通 Steam 启动，**不修改游戏安装文件**，也不需要特殊启动参数。
 
-本目录已建立本地 Git 仓库。统一入口 [Build.cmd](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/Build.cmd) 支持 `check`（环境检查）、`all`（完整构建、测试、验证、打包）和 `verify`（校验最近成功产物，不重跑测试）。默认执行 `all`。
+## 当前状态与兼容版本 / Status & Compatibility
 
-完整步骤见 [BUILD.md](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/BUILD.md)。新流程在独立暂存目录运行，成功后更新日常 EXE 与带清单的便携 ZIP；历史日志、设备配置和旧研究报告保留在本机并排除在 Git 和发布包之外。
+| 项目 | 状态 |
+| --- | --- |
+| 适配游戏版本 | Steam 版 `SplitFiction.exe` SHA-256: `b5abb4d50776e557264b9436e842179d913b38263c8643eb943d04e8d04617d1` |
+| 纯双键鼠无手柄加入 / 选角准备 / 普通玩法 | ✅ 已有用户实测通过 |
+| GUI 主流程（识别、连接、加入、准备、开始、结束） | ✅ 已有运行日志证据 |
+| 死亡 / Boss 等瞬时状态受限自动恢复 & 游戏内 `F9` 继续 | ⚠️ 2026-10-17 源码已实现并通过离线回归，待新版 GUI 实机验证 |
+| 特殊二维瞄准场景 | ❓ 是否需要额外适配仍待确认 |
+| 实时设备拔插 | ❓ 待专项实机验证 |
 
-## 图形界面
+> ⚠️ 地址档案与原生回放绑定上述精确 EXE 哈希。游戏更新导致哈希变化时，工具会主动拒绝运行／构建，避免误操作。
 
-双击 [Start-Dual-KBM.cmd](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/Start-Dual-KBM.cmd) 或 [SplitFictionDualKbm.exe](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/dist/SplitFictionDualKbm.exe)。首次从旧向导切换时先重启游戏；依次识别设备、Steam 启动、连接、加入 P2、选角准备、关卡开始。普通游玩不限时。
+## 界面预览 / Screenshots
 
-本轮已完成 [GUI Code Review 与修复](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/GUI_CODE_REVIEW_20260927.md)；当前 GUI 99 项离线检查通过。
+| 主界面 | 设备识别 | 运行中 |
+| :---: | :---: | :---: |
+| ![主界面](docs/images/gui-main.png) | ![设备识别](docs/images/gui-devices.png) | ![运行中](docs/images/gui-running.png) |
 
-详见 [GUI 使用说明](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/GUI_GUIDE.md)。EXE 内嵌现有已实测原生工具，终端用户不需要 Python。20:27 GUI 日志已确认加入、准备、开始和结束主流程，并记录前台切换成功；专项故障场景、长时间运行和人工玩法验收仍待补齐。
+## 快速开始（普通用户）
 
-## 实机测试
+1. 前往本仓库 **GitHub Releases** 页面，下载最新的 `SplitFictionDualKbm-<build_id>.zip`（不要直接下载源码 ZIP）。
+2. 解压到任意短路径英文目录（可选：对照 Release 页面提供的 SHA-256 和包内 `manifest.json` 校验完整性）。
+3. 双击 `SplitFictionDualKbm.exe`（或仓库中的 `Start-Dual-KBM.cmd`）。
+4. 按界面步骤依次完成：
+   1. **识别设备**：分别为 P1 / P2 绑定各自的物理键盘和鼠标。
+   2. **启动游戏**：通过普通 Steam 方式启动《双影奇境》。
+   3. **连接 → 加入 P2 → 选角准备 → 关卡开始**。
+5. 游戏内常用控制：
+   - 停止接管：按 `F8`（或切回 GUI 停止）
+   - 恢复接管：回到游戏前台自动恢复，或在游戏内按 `F9` 继续
+   - 退出与清理：正常退出游戏即可恢复默认状态
 
-双击 [Start-Live-Test.cmd](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/Start-Live-Test.cmd)，按中文菜单完成设备检查、无手柄 P2 加入、选角、玩法测试及恢复。
+详细操作见 [GUI 使用说明](docs/GUI_GUIDE.md)。
 
-具体步骤见 [测试向导说明](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/TEST_WIZARD.md)。向导自动识别进程并保存状态、错误和人工测试结果；打开入口本身不安装宿主。
+## 安全与免责声明 / Disclaimer
 
-## 阅读入口
+- 本项目仅面向**正版 Steam 本地同屏双人游玩**，不修改游戏磁盘文件，不包含游戏二进制或受版权保护的资源。
+- 工具需要进入游戏进程挂钩输入组件以区分两套键鼠，**部分杀毒软件可能产生误报**；如介意，请先审查源码并自行从源码构建。
+- Release 构建清单 `manifest.json` 中会如实标注 `live_gameplay_tested=false`（代表自动化构建打包通过，不等同于本次新二进制已完成人工实机验收）。
 
-- [纯双键鼠实测入口：设备配置、加入 P2、双角色准备、玩法接管与撤销](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/LIVE_VALIDATION.md)
+## 从源码构建（开发者）
 
-- [第二轮开发与 Code Review：游戏内宿主、控制器、问题修复与验证边界](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/DEVELOPMENT_REVIEW.md)
+构建环境要求：Windows x64、Python 3.12 x64（勿启用 `-O` / `PYTHONOPTIMIZE`）、Visual Studio C++ x64 Build Tools & Windows SDK、.NET Framework x64 `csc.exe`、以及对应版本的本机游戏 `SplitFiction.exe`。
 
-- [历史开发进展：DLL、设备探针、生命周期与验证结果](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/DEVELOPMENT.md)
-
-- [早期第 1、2 步离线执行结果（37 组对照、210 项检查）](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/OFFLINE_RESULTS.md)
-
-- [两条输入路线的验证方案：对照方法、具体用例与通过条件](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/VALIDATION_PLAN.md)
-
-- [完整可行性报告：旧方案原理、复用矩阵、风险与验收](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/FEASIBILITY.md)
-- [原生实现笔记：RVA、虚表、事件结构、身份与异常展开](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/NATIVE_MAP.md)
-- [57 项原生指令隔离回放结果](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/native_replay.json)
-- [最终文件与报告校验](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/verification.json)
-
-## 输入与范围
-
-- 新游戏：[Split Fiction 安装目录](<E:/SteamLibrary/steamapps/common/Split Fiction/>)
-- 旧源码：[it_takes_two_local_play](D:/AI/codex_workspace/it_takes_two_local_play/README.md)
-- 参考提交：3530d02399cb72945230819733535b378e13d3b5。
-- 当前 EXE SHA-256：b5abb4d50776e557264b9436e842179d913b38263c8643eb943d04e8d04617d1。
-- 研究日期：2026-09-26。
-
-离线分析工具使用 PE 文件映射和 Unicorn 合成内存。实机工具仅在用户明确点击连接及后续操作时进入游戏进程；本轮实机结果来自用户运行的测试向导。
-
-## 产物
-
-| 目录／文件 | 作用 |
-|---|---|
-| docs/FEASIBILITY.md | 技术原理、架构复用和功能可行性 |
-| docs/NATIVE_MAP.md | 可追溯的原生结构笔记 |
-| tools/audit_static.py | PE 导入／异常表／文件哈希、缓存字符串提取 |
-| tools/audit_sources.py | 原项目与游戏源码哈希、摘录和限定搜索 |
-| tools/locate_native.py | 字符串／IAT 交叉引用候选 |
-| tools/profile_native.py | 具名反汇编、虚表、相对引用与 unwind 档案 |
-| tools/annotate_registration.py | 输入／在线注册函数引用注释 |
-| tools/inspect_rva.py | 按指定 RVA 检查指令或指针表 |
-| tools/replay_pipeline.py、tools/compare_pipeline.py | 真实容器、Tick、原生读取与 R/D 对照 |
-| tools/replay_native.py | 有限原生指令的隔离回放 |
-| tools/verify_reports.py | 指纹、报告一致性、脚本语法与文档链接校验 |
-| reports/ | JSON 证据、具名反汇编和探索记录 |
-
-数字命名的反汇编可能是探索窗口或函数片段。不要把它们直接作为完整函数边界，正式依据见 NATIVE_MAP。
-
-## 复现环境
-
-本次实际使用 Python 3.12.14、Capstone 5.0.7、Unicorn 2.1.4。Python 来自已有研究环境，仅借用解释器和已安装库；分析脚本、报告和生成文件都位于这个新目录，不依赖旧实验目录的代码。
-
-从干净环境复现时，在新目录创建独立虚拟环境即可。下列 PowerShell 命令用于 Windows Python 环境准备，要求已安装 Python 3.12 x64 和 py launcher：
-
-~~~powershell
-Set-Location -LiteralPath 'D:\AI\codex_workspace\split_fiction_dual_kbm_feasibility'
+```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-~~~
+.\Build.cmd check
+.\Build.cmd all
+```
 
-在 Git Bash 中执行分析命令：
+工具会自动按以下顺序查找游戏安装目录：
+1. 命令行参数 `--game-root`（或 `--game`）
+2. 环境变量 `SPLIT_FICTION_GAME_ROOT`
+3. Steam 注册表与 `libraryfolders.vdf` 中的库目录
+4. 常见盘符默认路径提示
 
-~~~bash
-cd /d/AI/codex_workspace/split_fiction_dual_kbm_feasibility
-./.venv/Scripts/python.exe tools/audit_static.py
-./.venv/Scripts/python.exe tools/audit_sources.py
-./.venv/Scripts/python.exe tools/locate_native.py > reports/xrefs-console.txt
-./.venv/Scripts/python.exe tools/profile_native.py
-./.venv/Scripts/python.exe tools/annotate_registration.py
-./.venv/Scripts/python.exe tools/replay_native.py
-./.venv/Scripts/python.exe tools/compare_pipeline.py
-./.venv/Scripts/python.exe tools/verify_reports.py
-~~~
+完整构建、验证、打包及失败回退说明见 [BUILD.md](docs/BUILD.md)，发布流程见 [RELEASE.md](docs/RELEASE.md)。
 
-默认游戏目录已指向本机安装位置。其他位置可先在 Git Bash 设置：
+### 命令行实测向导（可选）
 
-~~~bash
-export SPLIT_FICTION_GAME_ROOT='E:/SteamLibrary/steamapps/common/Split Fiction'
-~~~
+```powershell
+.\Start-Live-Test.cmd
+```
 
-audit_static.py 也支持 --game-root，但后续工具统一读取 SPLIT_FICTION_GAME_ROOT。地址档案和回放绑定当前精确构建；回放遇到不同 EXE 哈希会停止，不能只改路径后在其他版本上直接使用。
+详见 [测试向导说明](docs/TEST_WIZARD.md) 和 [实机验证入口](docs/LIVE_VALIDATION.md)。
 
-工具用于当前可信本地安装文件的研究，没有按恶意 PE 或任意损坏文件设计通用解析防护。全量定位工具输出较多，因此示例把候选清单控制台输出保存在本目录。
+## 文档导航 / Documentation
 
-## 当前进展
+- **核心文档**
+  - [项目总览（架构、实现逻辑、验证边界）](docs/PROJECT_OVERVIEW.md)
+  - [GUI 使用说明](docs/GUI_GUIDE.md)
+  - [构建、验证与打包](docs/BUILD.md)
+  - [GitHub Releases 发布指南](docs/RELEASE.md)
+  - [原生结构映射（RVA、虚表、事件结构、身份）](docs/NATIVE_MAP.md)
+  - [待完善清单](docs/PROJECT_BACKLOG.md)
+- **研究与历史记录**
+  - [可行性研究报告](docs/FEASIBILITY.md)
+  - [离线对照结果](docs/OFFLINE_RESULTS.md)
+  - [两条输入路线验证方案](docs/VALIDATION_PLAN.md)
+  - [第一轮开发记录](docs/DEVELOPMENT.md) / [第二轮开发与审查](docs/DEVELOPMENT_REVIEW.md)
+  - [GUI 代码审查（2026-09-27）](docs/GUI_CODE_REVIEW_20260927.md)
+  - [2026-09-27 实测结果](docs/LIVE_RESULTS_20260927_180736.md)
+  - [加入失败排查](docs/LIVE_JOIN_DIAGNOSIS_20260927.md) / [Owner 修复](docs/LIVE_JOIN_OWNER_FIX_20260927.md)
+  - [2026-10-17 恢复逻辑诊断](docs/LIVE_RESUME_DIAGNOSIS_20261017.md)
+  - [Python 工具故障保护同步](docs/PYTHON_TOOLS_REVIEW.md)
 
-新增离线对照已执行真实集合插入、去重/扩容、输入 Tick、动作/轴/二维向量发布和原生读取 helper，37 组对照、210 项检查通过。执行边界和未覆盖项详见最新结果报告。以下 57 项是早期局部回放，保留作历史基线。
+## 目录结构 / Layout
 
-## 如何理解早期“57 项通过”
+| 目录 / 文件 | 说明 |
+| --- | --- |
+| `src/` | C++ 原生输入适配、Raw Input 捕获、宿主模块与控制端 |
+| `gui/` | C# WinForms 图形界面（嵌入原生工具） |
+| `tools/` | 构建流水线、静态分析、回放校验与实测向导脚本 |
+| `tests/` | C++ 离线单元与集成检查 |
+| `generated/` | 从精确版本游戏 EXE 生成的适配头文件 |
+| `patches/` | 独立二维瞄准相关的原型与差异记录 |
+| `docs/` | 使用、构建、架构与历史排查文档 |
+| `Build.cmd` | 统一构建 / 检查 / 验证 / 打包入口 |
+| `Start-Dual-KBM.cmd` | 启动 GUI 入口 |
+| `Start-Live-Test.cmd` | 启动命令行实测向导 |
 
-两份合成组件的轴累计、采样、修饰键和输入类型可以独立维护。轴／身份／类型测试没有替换辅助调用；修饰键测试替换了一处内部待处理键容器写入，明确记录了 16 次桩调用。
+## 许可证 / License
 
-早期 57 项局部回放当时未覆盖真实对象创建、完整动作映射与帧发布、内存扩容、最后引用析构、Windows 异常展开、真实设备接入、菜单加入和游戏关卡。后续原型与本轮实测已新增菜单和普通玩法证据；早期回放本身的覆盖范围仍保持原定义。
+开源前请按需要添加根目录 `LICENSE` 文件（例如 MIT 或 GPL-3.0）。

@@ -6,6 +6,7 @@ import sys
 import time
 from pathlib import Path
 
+from steam_paths import default_game_root
 from write_bindings import encode
 from live_support import (Client, EventJournal, ProcessLease, EXPECTED, atomic_json,
                           atomic_write, run_process, sha, verify_tools)
@@ -112,7 +113,7 @@ def main():
     parser.add_argument("--indices", nargs=4, type=int, metavar=("K0", "M0", "K1", "M1"))
     parser.add_argument("--pid", type=int)
     parser.add_argument("--live", action="store_true")
-    parser.add_argument("--game", type=Path, default=Path("E:/SteamLibrary/steamapps/common/Split Fiction"))
+    parser.add_argument("--game", type=Path, default=default_game_root())
     parser.add_argument("--seconds", type=int, default=20, help="等待命令回读秒数；不是玩法自动停止时长")
     args = parser.parse_args()
     if not 1 <= args.seconds <= 120:

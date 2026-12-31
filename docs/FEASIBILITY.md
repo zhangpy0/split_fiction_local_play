@@ -1,8 +1,8 @@
 # 《双影奇境》双键鼠移植可行性分析
 
-> 历史阶段文档：下文保留当时的结论与测试边界。当前原生普通玩法已有人工通过证据，GUI 主流程已有运行回读；最新状态与剩余工作见 [项目总览](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/PROJECT_OVERVIEW.md)。
+> 历史阶段文档：下文保留当时的结论与测试边界。当前原生普通玩法已有人工通过证据，GUI 主流程已有运行回读；最新状态与剩余工作见 [项目总览](PROJECT_OVERVIEW.md)。
 
-> 后续进展：已完成限定配置的离线输入链与原生读取对照，37 组、210 项检查通过。本文为前期分析/计划，最新覆盖范围及修正见 [离线执行结果](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/OFFLINE_RESULTS.md)。
+> 后续进展：已完成限定配置的离线输入链与原生读取对照，37 组、210 项检查通过。本文为前期分析/计划，最新覆盖范围及修正见 [离线执行结果](OFFLINE_RESULTS.md)。
 
 分析日期：2026-09-26。研究对象为本机安装版本；结论以文件哈希限定。当前阶段为可行性研究，尚未形成可运行的双键鼠适配器。
 
@@ -25,7 +25,7 @@
 
 ## 2. 已完成的研究及证据强度
 
-工作目录：[split_fiction_dual_kbm_feasibility](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/README.md)。原工程和游戏目录均作为只读资料。
+工作目录：[split_fiction_dual_kbm_feasibility](../README.md)。原工程和游戏目录均作为只读资料。
 
 本次读取安装文件、解析 PE 和绑定缓存、反汇编目标代码，使用 Unicorn 执行有边界的原生指令回放。没有启动游戏、打开游戏进程、注入 DLL、部署脚本或修改游戏文件。没有生成可供加载的补丁。
 
@@ -44,13 +44,13 @@
 
 Windows 普通键盘和鼠标消息会把多台设备汇合到一个桌面输入流。只对游戏窗口发送按键，通常无法判断按键来自第一把还是第二把键盘。原方案通过 Raw Input 的设备句柄和设备路径，绑定 P1 键盘／鼠标与 P2 键盘／鼠标四个来源。
 
-[dual_capture.hpp](D:/AI/codex_workspace/it_takes_two_local_play/src/dual_capture.hpp:1) 负责设备枚举、窗口消息接入、读取 WM_INPUT、按设备分配事件，以及失焦、设备移除和窗口销毁时停止。它还抑制会产生重复输入的普通消息，并保存、核对、恢复 Raw Input 注册。游戏自身可能重新注册鼠标，所以还有 RegisterRawInputDevices 的 IAT 防护。
+[dual_capture.hpp](https://github.com/zhangpy0/it_takes_two_local_play/blob/main/src/dual_capture.hpp#L1) 负责设备枚举、窗口消息接入、读取 WM_INPUT、按设备分配事件，以及失焦、设备移除和窗口销毁时停止。它还抑制会产生重复输入的普通消息，并保存、核对、恢复 Raw Input 注册。游戏自身可能重新注册鼠标，所以还有 RegisterRawInputDevices 的 IAT 防护。
 
 这层处理的是 Windows 输入来源，不依赖 Cody／May 的玩法逻辑，因此是最有复用价值的部分。但新游戏窗口、IAT 位置和实际注册行为需要重新核验。
 
 ### 3.2 分玩家队列与逐帧交付
 
-[dual_queue.hpp](D:/AI/codex_workspace/it_takes_two_local_play/src/dual_queue.hpp:1) 保存每位玩家的键鼠事件与状态；[frame_delivery.hpp](D:/AI/codex_workspace/it_takes_two_local_play/src/frame_delivery.hpp:1) 展示了交付约束：输入带代次，旧世界或失焦前的事件不能在恢复后重新生效，同一个键的按下与松开不能被随意压进一次游戏采样。
+[dual_queue.hpp](https://github.com/zhangpy0/it_takes_two_local_play/blob/main/src/dual_queue.hpp#L1) 保存每位玩家的键鼠事件与状态；[frame_delivery.hpp](https://github.com/zhangpy0/it_takes_two_local_play/blob/main/src/frame_delivery.hpp#L1) 展示了交付约束：输入带代次，旧世界或失焦前的事件不能在恢复后重新生效，同一个键的按下与松开不能被随意压进一次游戏采样。
 
 例如一次很快的按下／松开，若在原生输入 Tick 之前直接写成“按下然后立刻松开”，最终可能只留下松开状态，能力系统看不到按下边沿。因此要保留事件顺序和帧边界；发生部分交付失败时需要原生复位，单看输入函数返回 true 并不足以证明动作已消费。
 
@@ -58,9 +58,9 @@ Windows 普通键盘和鼠标消息会把多台设备汇合到一个桌面输入
 
 ### 3.3 私有视口函数副本和同步路由上下文
 
-[viewport_clone.cpp](D:/AI/codex_workspace/it_takes_two_local_play/src/viewport_clone.cpp:1) 复制精确版本的键／轴函数，修正 RIP 相对引用、相对跳转和异常展开表，并把角色选择、输入类型与下层转发位置改接到桥接函数。
+[viewport_clone.cpp](https://github.com/zhangpy0/it_takes_two_local_play/blob/main/src/viewport_clone.cpp#L1) 复制精确版本的键／轴函数，修正 RIP 相对引用、相对跳转和异常展开表，并把角色选择、输入类型与下层转发位置改接到桥接函数。
 
-[viewport_bridge.cpp](D:/AI/codex_workspace/it_takes_two_local_play/src/viewport_bridge.cpp:8) 为一次同步调用设置线程局部的 Lease：它包含当前目标角色、组件、视口、身份和线程条件。函数副本仍执行游戏原生输入处理，但查找玩家时使用这次调用的目标，不再依赖一个全局键盘归属。
+[viewport_bridge.cpp](https://github.com/zhangpy0/it_takes_two_local_play/blob/main/src/viewport_bridge.cpp#L8) 为一次同步调用设置线程局部的 Lease：它包含当前目标角色、组件、视口、身份和线程条件。函数副本仍执行游戏原生输入处理，但查找玩家时使用这次调用的目标，不再依赖一个全局键盘归属。
 
 实际双键鼠会话中，两名玩家都使用 gameplay-only 路径。它避开控制台和全局菜单前置逻辑，并抑制不适合重复触发的下层转发。这是改变输入路由，再复用引擎处理；移动、跳跃和相机能力仍由游戏执行。
 
@@ -72,11 +72,11 @@ FKey 不是一个 Windows 虚拟键整数：旧工程需要把键盘／鼠标事
 
 ### 3.5 游戏线程与对象生命周期
 
-[runtime_module.cpp](D:/AI/codex_workspace/it_takes_two_local_play/src/runtime_module.cpp:158) 在原生输入组件 Tick 附近执行队列交付，并继续调用游戏自己的 Tick。UI 线程或外部控制器只提交命令，不直接在任意时刻操作游戏组件。
+[runtime_module.cpp](https://github.com/zhangpy0/it_takes_two_local_play/blob/main/src/runtime_module.cpp#L158) 在原生输入组件 Tick 附近执行队列交付，并继续调用游戏自己的 Tick。UI 线程或外部控制器只提交命令，不直接在任意时刻操作游戏组件。
 
-[runtime_topology.cpp](D:/AI/codex_workspace/it_takes_two_local_play/src/runtime_topology.cpp:1) 检查角色、组件、身份、世界以及对象序号。换章、重生、菜单切换会销毁并重建对象，仅保存一个裸地址容易访问失效对象。代次与弱对象标识的设计可以复用，具体 UObject 布局和解析入口必须重做。
+[runtime_topology.cpp](https://github.com/zhangpy0/it_takes_two_local_play/blob/main/src/runtime_topology.cpp#L1) 检查角色、组件、身份、世界以及对象序号。换章、重生、菜单切换会销毁并重建对象，仅保存一个裸地址容易访问失效对象。代次与弱对象标识的设计可以复用，具体 UObject 布局和解析入口必须重做。
 
-[runtime_alloc.cpp](D:/AI/codex_workspace/it_takes_two_local_play/src/runtime_alloc.cpp:38) 的 TickGate 还处理退出时的并发调用与恢复：先关闭入口、等待在途调用，再恢复原始槽位。生命周期设计比“能 Hook 成功”更关键。
+[runtime_alloc.cpp](https://github.com/zhangpy0/it_takes_two_local_play/blob/main/src/runtime_alloc.cpp#L38) 的 TickGate 还处理退出时的并发调用与恢复：先关闭入口、等待在途调用，再恢复原始槽位。生命周期设计比“能 Hook 成功”更关键。
 
 ### 3.6 菜单走语义事务
 
@@ -158,7 +158,7 @@ Raw Input 能区分第二把键盘，不代表游戏会分配第二个本地身�
 
 ### 5.2 旧函数克隆生成器有确定的不兼容
 
-[prepare_native.py](D:/AI/codex_workspace/it_takes_two_local_play/tools/prepare_native.py:24) 在 flags & 3 非零时抛出 Unsupported unwind handler/version。新视口键、轴的根 UNWIND_INFO 都带 flags=3，引用 handler 0x0CB860C8；其他片段通过 CHAININFO 链接回根条目。
+[prepare_native.py](https://github.com/zhangpy0/it_takes_two_local_play/blob/main/tools/prepare_native.py#L24) 在 flags & 3 非零时抛出 Unsupported unwind handler/version。新视口键、轴的根 UNWIND_INFO 都带 flags=3，引用 handler 0x0CB860C8；其他片段通过 CHAININFO 链接回根条目。
 
 该 handler 会读取 dispatcher 的 handler data，并调用校验辅助函数，形态与 GS 安全 cookie 处理相符，但本次没有把其元数据完整还原。克隆必须正确处理代码地址、handler RVA、handler-specific data 和展开基址，不能删除 flags 或仅复制旧表以求“先跑起来”。正常输入路径没崩溃也不能证明异常展开正确。
 
@@ -239,7 +239,7 @@ Haze.SendAllInputToBothPlayers：其作用是把同一份输入广播给两名�
 
 EXE 中不仅存在 as-ignore-precompiled-data 字符串，还找到了命令行解析和条件分支引用。这支持研究“忽略预编译脚本”的可能路径，但没有验证本安装包可以重新编译全部脚本，或相关启动方式在本机实际生效。
 
-旧回执解析器 [GuiMenu.cs](D:/AI/codex_workspace/it_takes_two_local_play/gui/GuiMenu.cs:60) 明确只接受 UE4 v2 GVAS 头。新游戏出现 UE5 系列输入 API，但本次未确认精确 UE 小版本，也未产生新的存档回执样本。新解析器应以实际样本确定格式，不应直接宣称新游戏必定使用某个 GVAS 版本。
+旧回执解析器 [GuiMenu.cs](https://github.com/zhangpy0/it_takes_two_local_play/blob/main/gui/GuiMenu.cs#L60) 明确只接受 UE4 v2 GVAS 头。新游戏出现 UE5 系列输入 API，但本次未确认精确 UE 小版本，也未产生新的存档回执样本。新解析器应以实际样本确定格式，不应直接宣称新游戏必定使用某个 GVAS 版本。
 
 本次 Binds 提取找到 AsyncSaveGameToSlot，未找到同名同步 Gameplay::SaveGameToSlot；缓存中也有 LocalPlayerSaveGame 的保存方法，这与旧代码调用的接口不是同一件事。可能存在手写绑定，需要编译验证。若使用异步保存，prepared／result 的写入完成必须进入协议，不得把“开始保存”当成回执已经可靠落盘。
 
@@ -261,7 +261,7 @@ EXE 中不仅存在 as-ignore-precompiled-data 字符串，还找到了命令行
 
 ## 10. 回放结果与未覆盖范围
 
-[原生回放结果](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/native_replay.json) 共 57 项断言通过，执行 2,894 条原生指令，按需映射 10 个镜像页面；另有 16 次显式桩调用，未计入原生指令数。
+[原生回放结果](../reports/native_replay.json) 共 57 项断言通过，执行 2,894 条原生指令，按需映射 10 个镜像页面；另有 16 次显式桩调用，未计入原生指令数。
 
 验证包括身份类型分类、KeyboardInputDevice=0、组件类型读写偏移、两玩家轴累计和采样独立性、未知轴键不修改累计、8 个修饰键槽位的按下／松开及玩家隔离、重复事件拒绝，以及测试路径上的 FKey 引用计数释放。
 
@@ -269,11 +269,11 @@ EXE 中不仅存在 as-ignore-precompiled-data 字符串，还找到了命令行
 
 ## 11. 可追溯资料
 
-- [环境、目录与复现命令](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/README.md)
-- [原生地址、结构和 ABI 笔记](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/docs/NATIVE_MAP.md)
-- [文件指纹与 PE 清单](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/binary_inventory.json)
-- [源码摘录、搜索范围与 25 份文件哈希](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/source_evidence.json)
-- [原生函数档案与异常展开记录](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/reports/native_profiles.json)
-- [隔离回放脚本](D:/AI/codex_workspace/split_fiction_dual_kbm_feasibility/tools/replay_native.py)
+- [环境、目录与复现命令](../README.md)
+- [原生地址、结构和 ABI 笔记](NATIVE_MAP.md)
+- [文件指纹与 PE 清单](../reports/binary_inventory.json)
+- [源码摘录、搜索范围与 25 份文件哈希](../reports/source_evidence.json)
+- [原生函数档案与异常展开记录](../reports/native_profiles.json)
+- [隔离回放脚本](../tools/replay_native.py)
 
 **建议决策：继续开发分阶段原型。** 已验证的组件结构与原生行为足以支持投入下一步，但正式目标必须包含第二身份和二维双光标两个专项，不能把它缩减为简单修改偏移地址。
