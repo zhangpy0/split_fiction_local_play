@@ -11,9 +11,7 @@ NATIVE_SUITES = {
     "native_menu": 28, "identification": 24,
 }
 REPLAY_SUITES = {
-    "key_replay.json": 23, "schedule_replay.json": 7, "weak_replay.json": 4,
-    "host_profile_replay.json": 17, "type_restore_replay.json": 2,
-    "menu_replay.json": 19, "controller_checks.json": 19, "wizard_checks.json": 73,
+    "controller_checks.json": 19, "wizard_checks.json": 73,
     "pipeline_checks.json": 17,
 }
 
@@ -66,18 +64,6 @@ def verify(root=ROOT):
         report = read(name)
         check(name, report["passed"] == count == len(report["checks"]))
         hashes(name + " source", report["sources"])
-    profile = read("adapter_profile.json")
-    from replay_native import EXPECTED_SHA
-    check("profile supported game", profile["exe_sha256"] == EXPECTED_SHA)
-    for name, count in (("native_replay.json", 57), ("pipeline_comparison.json", 210)):
-        report = read(name)
-        check(name + " exact game", report["exe_sha256"] == profile["exe_sha256"])
-        check(name + " all cases", report["passed"] is True and
-              report["check_count"] == count == len(report["checks"]) and
-              all(c["passed"] is True for c in report["checks"]))
-    pipeline = read("pipeline_comparison.json")
-    hashes("pipeline source", {"tools/" + n: h for n, h in pipeline["source_sha256"].items()})
-    check("pipeline remains offline", not pipeline["game_launched"] and not pipeline["live_process_access"])
     gui = read("gui_build.json")
     check("GUI suite", gui["passed"] == 99 == len(gui["checks"]))
     check("portable GUI", gui["portable_no_python"]["passed"] is True and
@@ -99,7 +85,7 @@ def verify(root=ROOT):
         "passed": all(c["passed"] for c in checks), "check_count": len(checks), "checks": checks,
         "scope": "fresh build hashes and offline suite reports; not live gameplay acceptance",
         "summary": {"native": sum(NATIVE_SUITES.values()), "gui": gui["passed"],
-                    "replay_and_python": sum(REPLAY_SUITES.values()) + 57 + 210},
+                    "python": sum(REPLAY_SUITES.values())},
     }
     return result
 

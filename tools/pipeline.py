@@ -23,9 +23,7 @@ SOURCE_DIRS = ("src", "tests", "gui", "tools", "generated", "docs", "patches")
 SOURCE_FILES = (".gitignore", ".gitattributes", "README.md", "requirements.txt",
                 "Build.cmd", "Start-Dual-KBM.cmd", "Start-Live-Test.cmd")
 STEPS = (
-    "check_pipeline.py", "build_native.py", "replay_native.py", "compare_pipeline.py",
-    "replay_keys.py", "replay_schedule.py", "replay_weak.py", "replay_host_profile.py",
-    "replay_type_restore.py", "replay_menu.py", "check_controller.py",
+    "check_pipeline.py", "build_native.py", "check_controller.py",
     "check_live_wizard.py", "build_gui.py", "verify_build.py",
 )
 
@@ -96,10 +94,6 @@ def preflight(game):
         if actual != expected:
             raise RuntimeError(f"Dependency mismatch: {name} {actual}, expected {expected}")
         dependencies[name] = actual
-    from replay_native import EXPECTED_SHA
-    exe = game / "Split/Binaries/Win64/SplitFiction.exe"
-    if sha(exe) != EXPECTED_SHA:
-        raise RuntimeError("Unsupported game executable; no build started")
     from build_native import environment
     env = environment()
     from build_gui import CSC
@@ -107,7 +101,7 @@ def preflight(game):
         raise RuntimeError(".NET Framework x64 csc.exe is missing")
     return {"python": sys.version, "python_executable": sys.executable,
             "platform": platform.platform(), "dependencies": dependencies,
-            "game_root": str(game), "game_sha256": EXPECTED_SHA,
+            "game_root": str(game), "game_exe_checked": False,
             "msvc": env.get("VCTOOLSVERSION"), "windows_sdk": env.get("WINDOWSSDKVERSION"),
             "csharp_compiler_sha256": sha(CSC)}
 

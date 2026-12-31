@@ -1,0 +1,72 @@
+name: Build and Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12 (x64)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run build pipeline
+        env:
+          PYTHONUTF8: "1"
+        run: python tools/pipeline.py all
+
+      - name: Prepare release assets
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem dist\SplitFictionDualKbm-*.zip | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $zip) { throw "Release ZIP not found in dist/" }
+          $hash = (Get-FileHash -Algorithm SHA256 $zip.FullName).Hash.ToLower()
+          "$hash  $($zip.Name)" | Set-Content -Encoding ascii "dist\$($zip.BaseName).sha256"
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($zip.FullName)
+          try {
+            $entry = $archive.Entries | Where-Object { $_.Name -eq 'manifest.json' } | Select-Object -First 1
+            if (-not $entry) { throw "manifest.json missing from archive" }
+            [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, "dist\manifest.json", $true)
+          } finally {
+            $archive.Dispose()
+          }
+
+          "zip_path=$($zip.FullName)" >> $env:GITHUB_OUTPUT
+          "sha256_path=dist\$($zip.BaseName).sha256" >> $env:GITHUB_OUTPUT
+        id: assets
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SplitFictionDualKbm
+          path: |
+            ${{ steps.assets.outputs.zip_path }}
+            ${{ steps.assets.outputs.sha256_path }}
+            dist/manifest.json
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            ${{ steps.assets.outputs.zip_path }}
+            ${{ steps.assets.outputs.sha256_path }}
+            dist/manifest.json

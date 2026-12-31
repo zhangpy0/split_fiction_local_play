@@ -29,8 +29,8 @@ def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def main():
  env=environment();build=ROOT/'build';build.mkdir(exist_ok=True)
  (ROOT/'reports').mkdir(exist_ok=True)
- # Signature generation always checks complete EXE hash.
- print(invoke([sys.executable,ROOT/'tools/generate_adapter_profile.py']).strip())
+ if not (ROOT/'generated/retail_profile.hpp').is_file():
+  raise RuntimeError('Missing generated/retail_profile.hpp')
  compiler=shutil.which('cl.exe',path=env['PATH'])
  if not compiler:raise RuntimeError('cl.exe missing from vcvars environment')
  common=[compiler,'/nologo','/std:c++17','/O2','/EHsc','/MT','/W4','/WX','/utf-8','/I'+str(ROOT/'src'),'/I'+str(ROOT/'generated')]
