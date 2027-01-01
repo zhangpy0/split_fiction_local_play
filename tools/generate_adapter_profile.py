@@ -14,7 +14,8 @@ def main():
  'viewport_vtable':0xe6e40a0,'frame_wrapper':0x70977e0,'pause_wrapper':0x6f6e7b0,
  'gi_vtable':0xe627db0,'menu_identity':0xb1e5ba0,'menu_sign_in':0xb1e5f00,
  'menu_signed_in':0xb1e5d80,'menu_profile_loaded':0xb1fe220,'menu_load_profile':0xb1fa190,
- 'menu_join':0xb19f590,'menu_select':0xb19f740,'menu_ready':0xb19f860}
+ 'menu_join':0xb19f590,'menu_select':0xb19f740,'menu_ready':0xb19f860,
+ 'console_manager_singleton':0xf8dc898,'fname_from_wide':0x2bfedc0}
  globals_at={'mouse_x':0x2e6c984,'mouse_y':0x2e6cb43,'wheel_axis':0x2e6cf36,'scroll_up':0x2e6d0f5,
  'scroll_down':0x2e6d2b4,'mouse_left':0x2e6d480,'mouse_right':0x2e6d659,'mouse_middle':0x2e6d825,
  'mouse_thumb1':0x2e6d9f6,'mouse_thumb2':0x2e6dbc7}

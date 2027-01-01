@@ -74,6 +74,7 @@ public:
         leases_=found;identity_=identity;return true;
     }
     const std::array<Lease,2>& leases() const {return leases_;}
+    const ObjectRegistry& registry() const {return registry_;}
     const SessionIdentity& session_identity() const {return identity_;}
     Life life(const Lease& l) const {return lifetime_.life(l);}
     bool current_links() const {

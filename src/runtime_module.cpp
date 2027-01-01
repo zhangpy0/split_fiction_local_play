@@ -2,6 +2,7 @@
 #include "runtime_api.h"
 #include "host_memory.hpp"
 #include "host_topology.hpp"
+#include "aim_2d_support.hpp"
 #include "dual_capture.hpp"
 #include "host_commands.hpp"
 #include "menu_native.hpp"
@@ -21,6 +22,7 @@ TickGate tick_gate;
 std::unique_ptr<HostTopology>& topology=*new std::unique_ptr<HostTopology>;
 std::unique_ptr<NativeAdapter>& adapter=*new std::unique_ptr<NativeAdapter>;
 std::unique_ptr<Session>& session=*new std::unique_ptr<Session>;
+Aim2DSupport aim_2d;
 InputQueue queue;
 DualCapture capture(queue);
 FrameClock frame_clock;
@@ -164,6 +166,7 @@ void cleanup() {
         session->cleanup_before(0);session->cleanup_before(1);
     }
     if(session && session->state()!=Session::State::Idle)return;
+    aim_2d.restore(base);
     if(capture.pending() && !capture.restore()) {message("Waiting for Raw Input ownership restoration",3);return;}
     if(commands.detach) {
         if(!menu_unhook() || !capture.seal_guard() || !tick_gate.seal_restore()) {message("Waiting for hook restoration",3);return;}
@@ -240,6 +243,7 @@ int before(Address c) {
         cleanup();
         if(detached)return -1;
         const auto& leases=topology->leases();
+        if(session->state()==Session::State::Running)aim_2d.tick(base,make_host(),topology->registry(),leases);
         for(unsigned r=0;r<2;++r)if(leases[r].component==c) {
             auto prior=session->state();session->before(r,frame);
             if(prior==Session::State::Running && session->state()==Session::State::Stopping &&
@@ -303,6 +307,7 @@ int before(Address c) {
         message("Session could not acquire neutral local players",2);commands.start=false;return -1;
     }
     commands.start=false;cancel_resume();observed_focus_loss=false;active_identity=topology->session_identity();status.state=3;
+    aim_2d.activate(base,make_host(),topology->registry(),leases);
     message(automatic?"Dual keyboard/mouse automatically resumed; F8/Esc stops":"Dual keyboard/mouse running; Esc/F8 stops");
     for(unsigned r=0;r<2;++r)if(leases[r].component==c) {session->before(r,frame);return static_cast<int>(r);}
     return -1;
@@ -328,6 +333,8 @@ void tick(void* component,float seconds) {
     try {
         std::lock_guard<std::mutex> lock(control);
         if(role>=0 && session)session->after(static_cast<unsigned>(role),frame);
+        if(session && session->state()==Session::State::Running && topology)
+            aim_2d.tick(base,make_host(),topology->registry(),topology->leases());
         cleanup();
         status.packets[0]=capture.packets[0];status.packets[1]=capture.packets[1];
         if(session && session->state()==Session::State::Running)status.state=3;

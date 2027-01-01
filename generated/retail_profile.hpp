@@ -45,6 +45,8 @@ inline constexpr std::uintptr_t mouse_right=0xf964b68;
 inline constexpr std::uintptr_t mouse_middle=0xf964b80;
 inline constexpr std::uintptr_t mouse_thumb1=0xf964b98;
 inline constexpr std::uintptr_t mouse_thumb2=0xf964bb0;
+inline constexpr std::uintptr_t console_manager_singleton=0xf8dc898;
+inline constexpr std::uintptr_t fname_from_wide=0x2bfedc0;
 struct Signature {std::uintptr_t rva; unsigned char bytes[16];};
 inline constexpr Signature signatures[]={
 {0x2e91fb0,{0x48,0x89,0x5c,0x24,0x10,0x48,0x89,0x74,0x24,0x18,0x44,0x89,0x4c,0x24,0x20,0x55}},
